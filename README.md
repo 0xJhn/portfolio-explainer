@@ -2,11 +2,22 @@
 
 https://github.com/user-attachments/assets/f3ad87bc-1139-4f37-a326-6e29081f2c1e
 
-Answers the question "why did this client's portfolio drop 4% this month?" for portfolios that mix stocks, bonds and crypto.
+A client calls their private banker and asks: "Why did my portfolio drop 3% last month?"
 
-The code calculates what each holding contributed. An AI model then puts those figures into words. A text is rejected when it contains a figure that was not calculated, or says that something rose when it fell. Without a model, a fixed template writes the explanation.
+Portfolio Explainer gives the banker the answer. It shows which holdings caused the change and how much each one counted, and it drafts an explanation in plain language. It works for portfolios that mix stocks, bonds and crypto.
+
+Built with .NET 10, Angular and a small AI model that runs on your own computer.
+
+## What it does
+
+1. You choose a client and a month.
+2. The app calculates what each holding did to the total. For example: ASML fell 6.3%, and that took 1.8 percentage points off the portfolio's return.
+3. A chart shows how those parts add up to the total return.
+4. A short text explains the same in a few sentences. An AI model writes it, or a fixed template when no model is turned on.
 
 ![The portfolio screen in the dark theme](docs/portfolio-dark.jpg)
+
+The app has three screens:
 
 - **Portfolio** shows one client in one month: the return, the explanation, and a chart that walks from zero to that return one holding at a time.
 - **Clients** shows everyone in that month, with the biggest losses first. You can add, change and delete clients. A new one starts with random holdings that suit a type of investor.
@@ -17,6 +28,44 @@ There is a dark and a light theme, it works on a phone, and Ctrl+K finds any cli
 ![The market screen in the light theme](docs/market-light.jpg)
 
 All clients are fictional. Crypto prices come from [Bitstamp](https://www.bitstamp.net) and exchange rates from the European Central Bank, through [Frankfurter](https://frankfurter.dev). Stock and bond prices are invented. This is not investment advice.
+
+## How the AI model works in it
+
+**The code calculates, the AI model only finds the words, and the code checks what it wrote.** Language models write good sentences but can get figures wrong, and in a text about someone's money a wrong figure is worse than a dull sentence.
+
+```mermaid
+flowchart LR
+    data["Holdings<br/>and prices"] --> calc["Code<br/>calculates"]
+    calc --> ai["AI model<br/>writes a text"]
+    ai --> check{"Code checks<br/>the text"}
+    check -->|passes| show["Text<br/>is shown"]
+    check -->|fails| template["Template text<br/>is shown instead"]
+```
+
+**1. The code calculates.** It compares the value of every holding at the start and the end of the month, and separates what the price did from what the exchange rate did.
+
+**2. The model gets a short list of facts.** The figures are finished and already sorted into what pulled the portfolio down and what pushed it up, with at most three holdings on each side. Besides its instructions, this is everything it gets for the sample client De Vries in October 2026:
+
+```text
+Month: October 2026
+Result: the portfolio fell 3.1%, from EUR 142,757 to EUR 138,285, a loss of EUR 4,472
+Holdings that pulled the portfolio down, largest effect first:
+- ASML fell 6.3% and took 1.8 percentage points off the return
+- Bitcoin fell 5.8% and took 0.6 percentage points off the return
+- Ethereum fell 14.8% and took 0.5 percentage points off the return
+No holding pushed the portfolio up by a noticeable amount.
+Exchange rates: softened the loss by EUR 443
+```
+
+**3. The model writes the text.** Its instructions are to write 3 to 5 plain sentences, to copy figures exactly, and not to calculate, give advice or make up reasons. This is what `qwen3.5:4b` wrote:
+
+> The portfolio fell 3.1% in October 2026, from EUR 142,757 to EUR 138,285, a loss of EUR 4,472. The largest negative impact came from ASML, which fell 6.3% and took 1.8 percentage points off the return. Bitcoin fell 5.8% and took 0.6 percentage points off the return, while Ethereum fell 14.8% and took 0.5 percentage points off the return. Exchange rates softened the loss by EUR 443.
+
+**4. The code checks the text.** Every figure in it must appear in the calculation. It also may not move a holding, the portfolio or the exchange rates the wrong way, such as "Bitcoin rose" when it fell.
+
+**5. There is always an explanation.** When a check fails, or the model gives no answer within 60 seconds, the template text is shown. The page says who wrote the text, and why if the template took over.
+
+The model does not know why prices moved, because it gets no news. It also never receives the client's name, and it is used as it comes, without training on this data. The checks do not catch everything: see [Known limits](#known-limits).
 
 ## Run it
 
@@ -46,9 +95,11 @@ Companies that want to use Bitstamp's data commercially need a licence from Bits
 
 **Clients.** Clients are saved in a SQLite file, `src/PortfolioExplainer.Api/portfolios.db`, which is created with 12 sample clients on the first start. Delete the file to start again.
 
-## Use an AI model
+## Turn on the AI model
 
-The model runs on your own computer through [Ollama](https://ollama.com), so it is free and no data leaves your machine. Install Ollama, then download the model once (3.3 GB, runs best with about 4 GB of free video memory):
+Without this step, the template writes every explanation.
+
+The model runs on your own computer through [Ollama](https://ollama.com), so it is free and no client data leaves your machine. Install Ollama, then download the model once (3.3 GB, runs best with about 4 GB of free video memory):
 
 ```powershell
 ollama pull qwen3.5:4b
@@ -61,15 +112,6 @@ dotnet run --project src/PortfolioExplainer.Api --launch-profile ollama
 ```
 
 The first explanation is slow because the model has to load. To use another model, change `Ai:Model` in `appsettings.json`.
-
-How the model is kept honest:
-
-- It only gets finished figures, already sorted into what pulled the portfolio down and what pushed it up, so it never calculates.
-- Every figure in its text must appear in the calculation. Otherwise the template text is shown.
-- The same happens when it moves a holding, the portfolio or the exchange rates the wrong way, such as "Bitcoin rose" when it fell.
-- If it fails or takes longer than 60 seconds, the template text is shown.
-- It never receives the client's name.
-- The page says who wrote the text, and why if the template took over.
 
 ## Test it
 
