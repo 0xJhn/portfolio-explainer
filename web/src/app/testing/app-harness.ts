@@ -71,9 +71,17 @@ export class AppHarness {
     await this.settle();
   }
 
-  /** Resources and lazy screens need a few rounds before the page is up to date. */
+  /** Waits for a screen that is still loading, and then a few rounds until the page is up to date. */
   async settle(): Promise<void> {
-    for (let round = 0; round < 3; round++) {
+    await this.rounds(1);
+    while (this.router.currentNavigation()) {
+      await this.rounds(1);
+    }
+    await this.rounds(3);
+  }
+
+  private async rounds(count: number): Promise<void> {
+    for (let round = 0; round < count; round++) {
       await new Promise((resolve) => setTimeout(resolve));
       TestBed.tick();
     }
