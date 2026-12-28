@@ -4,13 +4,11 @@ namespace PortfolioExplainer.Api;
 
 public class PriceSettings
 {
-    /// <summary>"CoinGecko" for real crypto prices, or "Sample" to work offline with invented ones.</summary>
+    /// <summary>"Real" for real crypto prices, or "Sample" to work offline with invented ones.</summary>
     public string Provider { get; init; } = "Sample";
 
-    public Uri Endpoint { get; init; } = new("https://api.coingecko.com/api/v3/");
-
-    /// <summary>Optional. A free key only raises the number of requests CoinGecko accepts.</summary>
-    public string? ApiKey { get; init; }
+    /// <summary>How many months clients can look back.</summary>
+    public int Months { get; init; } = 60;
 }
 
 public enum PriceOrigin
@@ -18,7 +16,7 @@ public enum PriceOrigin
     Sample,
 
     /// <summary>Crypto and exchange rates are real, the rest is invented.</summary>
-    CoinGecko,
+    Real,
 
     /// <summary>Real prices were asked for but could not be loaded, so everything is invented.</summary>
     SampleAfterFailure,
@@ -35,32 +33,26 @@ public static class PriceSetup
     /// every request then works with the same figures.
     /// </summary>
     public static async Task<LoadedPrices> LoadAsync(
-        PriceSettings settings, ILogger logger, HttpMessageHandler? handler = null)
+        PriceSettings settings, DateTimeOffset now, ILogger logger, HttpMessageHandler? handler = null)
     {
-        var sample = new SamplePriceSource();
+        // A month needs a price at its start too, so there is one more date than there are months.
+        var sample = new SamplePriceSource(MonthEnds.Last(settings.Months + 1, now));
         switch (settings.Provider.ToLowerInvariant())
         {
             case "sample":
                 return new LoadedPrices(sample, PriceOrigin.Sample);
-            case "coingecko":
+            case "real":
                 break;
             default:
-                throw new InvalidOperationException(
-                    $"Unknown Prices:Provider '{settings.Provider}'. Use Sample or CoinGecko.");
+                throw new InvalidOperationException($"Unknown Prices:Provider '{settings.Provider}'. Use Sample or Real.");
         }
 
-        using var http = new HttpClient(handler ?? new HttpClientHandler()) { BaseAddress = settings.Endpoint };
+        using var http = new HttpClient(handler ?? new HttpClientHandler());
         http.DefaultRequestHeaders.UserAgent.ParseAdd("dotnet-httpclient");
-        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
-        {
-            http.DefaultRequestHeaders.Add("x-cg-demo-api-key", settings.ApiKey);
-        }
-
         using var limit = new CancellationTokenSource(TimeLimit);
         try
         {
-            var real = await CoinGeckoPriceSource.LoadAsync(new CoinGeckoClient(http), sample, limit.Token);
-            return new LoadedPrices(real, PriceOrigin.CoinGecko);
+            return new LoadedPrices(await RealCryptoPriceSource.LoadAsync(http, sample, limit.Token), PriceOrigin.Real);
         }
         catch (Exception e)
         {

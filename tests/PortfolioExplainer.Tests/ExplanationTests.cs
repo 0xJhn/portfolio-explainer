@@ -8,16 +8,15 @@ namespace PortfolioExplainer.Tests;
 
 public class ExplanationTests
 {
-    private static readonly AttributionReport Report = new AttributionCalculator(new SamplePriceSource())
-        .Calculate(new SamplePortfolioStore().Find("de-vries")!, new DateOnly(2026, 10, 31), new DateOnly(2026, 11, 30));
+    private static readonly AttributionReport Report = TestData.Report;
 
     [Fact]
     public async Task Template_text_passes_its_own_check_for_every_sample()
     {
-        var prices = new SamplePriceSource();
+        var prices = new SamplePriceSource(MonthEnds.Last(61, new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero)));
         var generator = new TemplateExplanationGenerator();
 
-        foreach (var portfolio in new SamplePortfolioStore().GetAll())
+        foreach (var portfolio in SampleClients.Create(10, i => prices.GetPrice(i.Id, prices.ValuationDates[0]), seed: 1))
         {
             foreach (var (start, end) in prices.ValuationDates.Zip(prices.ValuationDates.Skip(1)))
             {

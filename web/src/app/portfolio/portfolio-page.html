@@ -3,9 +3,10 @@
     <h1>Portfolio Explainer</h1>
     <p class="note">
       @switch (priceOrigin()) {
-        @case ('CoinGecko') {
-          Fictional clients. Bitcoin, Ethereum and the exchange rate are real, all other prices are
-          invented. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.
+        @case ('Real') {
+          Fictional clients. Crypto prices (<a href="https://www.bitstamp.net">Bitstamp</a>) and
+          exchange rates (<a href="https://frankfurter.dev">European Central Bank</a>) are real.
+          Stock and bond prices are invented.
         }
         @case ('SampleAfterFailure') {
           Fictional clients. The real crypto prices could not be loaded, so all prices are invented.
@@ -41,14 +42,57 @@
       <label>
         Month
         <select (change)="month.set(selected($event))">
-          @for (option of months.value(); track option) {
-            <option [value]="option" [selected]="option === month()">
-              {{ monthName(option) }}
-            </option>
+          @for (group of years(); track group.year) {
+            <optgroup [label]="group.year">
+              @for (option of group.months; track option.id) {
+                <option [value]="option.id" [selected]="option.id === month()">
+                  {{ monthName(option.id) }}
+                </option>
+              }
+            </optgroup>
           }
         </select>
       </label>
+      @if (mode() === 'view') {
+        <button type="button" [disabled]="!selectedMonth()" (click)="show('add')">
+          Add client
+        </button>
+        @if (clientId()) {
+          <button type="button" (click)="show('edit')">Change</button>
+          <button type="button" (click)="show('delete')">Delete</button>
+        }
+      }
     </div>
+
+    @if (selectedMonth(); as month) {
+      @if (mode() === 'add') {
+        <app-client-editor [month]="month" (saved)="onSaved($event)" (cancelled)="show('view')" />
+      } @else if (mode() === 'edit') {
+        @for (id of [clientId()]; track id) {
+          <app-client-editor
+            [clientId]="id"
+            [month]="month"
+            (saved)="onSaved($event)"
+            (cancelled)="show('view')"
+          />
+        }
+      }
+    }
+
+    @if (mode() === 'delete' && clientId(); as id) {
+      <section class="card confirm" role="alert">
+        <p>
+          Delete {{ clientName() }} and all their holdings? This cannot be undone.
+          @if (deleteFailed()) {
+            <span class="error">The client could not be deleted. Try again.</span>
+          }
+        </p>
+        <button type="button" (click)="show('view')">Keep</button>
+        <button type="button" class="primary" [disabled]="deleting()" (click)="delete(id)">
+          Delete
+        </button>
+      </section>
+    }
 
     @if (report.value(); as report) {
       <section class="card">
@@ -58,6 +102,10 @@
           {{ signedMoney(report.change, report.baseCurrency) }}, from
           {{ money(report.startValue, report.baseCurrency) }} to
           {{ money(report.endValue, report.baseCurrency) }}
+        </p>
+        <p class="note">
+          Closing prices of {{ longDate(report.startDate) }} compared with
+          {{ longDate(report.endDate) }}
         </p>
 
         <h3>Why</h3>
@@ -131,6 +179,8 @@
           </table>
         </div>
       </section>
+    } @else if (clients.hasValue() && !clients.value().length) {
+      <p class="card">There are no clients. Add one to see a report.</p>
     } @else {
       <p class="note">Loading the portfolio…</p>
     }

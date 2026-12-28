@@ -1,39 +1,76 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+
 namespace PortfolioExplainer.MarketData;
 
-/// <summary>Invented month-end prices. They are not real quotes.</summary>
-public class SamplePriceSource : IPriceSource
+/// <summary>
+/// Invented month-end prices. They are not real quotes.
+/// Every price follows from the instrument and the month alone, so it stays the same between runs.
+/// </summary>
+public class SamplePriceSource(IReadOnlyList<DateOnly> valuationDates) : IPriceSource
 {
-    private static readonly DateOnly[] Dates = [new(2026, 9, 30), new(2026, 10, 31), new(2026, 11, 30)];
+    private static readonly DateOnly FirstMonth = new(2020, 1, 1);
 
-    // One value per date above.
-    private static readonly Dictionary<string, decimal[]> Prices = new()
+    /// <param name="Start">The price at the end of the first month.</param>
+    /// <param name="Trend">The average change per month, where 0.01 is 1%.</param>
+    /// <param name="Swing">How far a month can move away from the trend.</param>
+    private record Series(decimal Start, decimal Trend, decimal Swing);
+
+    private static readonly Dictionary<string, Series> Prices = new()
     {
-        ["ASML"] = [800m, 850m, 782m],
-        ["MSFT"] = [490m, 500m, 485m],
-        ["BTC"] = [92_000m, 100_000m, 90_000m],
-        ["ETH"] = [3_250m, 3_500m, 3_000m],
-        ["EUGOV"] = [50.10m, 50.00m, 50.40m],
-        ["CASH-EUR"] = [1m, 1m, 1m],
+        ["ASML"] = new(300m, 0.014m, 0.11m),
+        ["SHELL"] = new(24m, 0.005m, 0.08m),
+        ["HEINEKEN"] = new(90m, 0.001m, 0.06m),
+        ["MSFT"] = new(170m, 0.014m, 0.08m),
+        ["AAPL"] = new(77m, 0.014m, 0.09m),
+        ["NVDA"] = new(20m, 0.024m, 0.15m),
+        ["WORLD"] = new(55m, 0.008m, 0.05m),
+        ["EUGOV"] = new(50m, 0.001m, 0.015m),
+        ["EUCORP"] = new(100m, 0.002m, 0.02m),
+        ["BTC"] = new(9_000m, 0.030m, 0.20m),
+        ["ETH"] = new(300m, 0.030m, 0.24m),
+        ["XRP"] = new(0.3m, 0.020m, 0.25m),
+        ["ADA"] = new(0.2m, 0.020m, 0.25m),
+        ["CASH-EUR"] = new(1m, 0m, 0m),
     };
 
-    private static readonly Dictionary<(string From, string To), decimal[]> ExchangeRates = new()
-    {
-        [("USD", "EUR")] = [0.855m, 0.860m, 0.850m],
-    };
+    private static readonly Series DollarInEuros = new(0.90m, 0m, 0.02m);
 
-    public IReadOnlyList<DateOnly> ValuationDates => Dates;
+    public IReadOnlyList<DateOnly> ValuationDates => valuationDates;
 
-    public decimal GetPrice(string instrumentId, DateOnly date) => Lookup(Prices, instrumentId, instrumentId, date);
+    public decimal GetPrice(string instrumentId, DateOnly date) =>
+        Prices.TryGetValue(instrumentId, out var series)
+            ? Value(instrumentId, series, date)
+            : throw new MissingMarketDataException(instrumentId, date);
 
     public decimal GetExchangeRate(string from, string to, DateOnly date) =>
-        from == to ? 1m : Lookup(ExchangeRates, (from, to), $"{from}/{to}", date);
+        from == to ? 1m
+        : (from, to) == ("USD", "EUR") ? Value("USD/EUR", DollarInEuros, date)
+        : throw new MissingMarketDataException($"{from}/{to}", date);
 
-    private static decimal Lookup<TKey>(Dictionary<TKey, decimal[]> data, TKey key, string label, DateOnly date)
-        where TKey : notnull
+    private decimal Value(string name, Series series, DateOnly date)
     {
-        var index = Array.IndexOf(Dates, date);
-        return index >= 0 && data.TryGetValue(key, out var values)
-            ? values[index]
-            : throw new MissingMarketDataException(label, date);
+        if (!valuationDates.Contains(date))
+        {
+            throw new MissingMarketDataException(name, date);
+        }
+
+        var value = series.Start;
+        for (var month = FirstMonth.AddMonths(1); month <= date; month = month.AddMonths(1))
+        {
+            value *= 1 + series.Trend + series.Swing * Luck(name, month);
+        }
+
+        return Math.Round(value, 4);
+    }
+
+    /// <summary>A number from -1 to 1 that looks random. A hash gives the same one on every computer.</summary>
+    private static decimal Luck(string name, DateOnly month)
+    {
+        var key = $"{name} {month.ToString("yyyy-MM", CultureInfo.InvariantCulture)}";
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
+        return BinaryPrimitives.ReadUInt32BigEndian(hash) / (decimal)uint.MaxValue * 2 - 1;
     }
 }

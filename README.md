@@ -4,11 +4,13 @@ Answers the question "why did this client's portfolio drop 4% this month?" for p
 
 The code calculates what each holding contributed. An AI model then puts those figures into words, and any text containing a figure that was not calculated is rejected. Without a model, a fixed template writes the explanation.
 
-All clients are fictional. The prices of Bitcoin and Ethereum and the USD/EUR rate are real, with data provided by [CoinGecko](https://www.coingecko.com). Stock and bond prices are invented. This is not investment advice.
+You can look back 60 months, and add, change and delete clients. A new client starts with random holdings that suit a type of investor.
+
+All clients are fictional. Crypto prices come from [Bitstamp](https://www.bitstamp.net) and exchange rates from the European Central Bank, through [Frankfurter](https://frankfurter.dev). Stock and bond prices are invented. This is not investment advice.
 
 ## Run it
 
-You need the .NET 10 SDK and Node.js 24. No accounts, keys or database.
+You need the .NET 10 SDK and Node.js 24. No accounts or keys.
 
 Start the API:
 
@@ -24,17 +26,15 @@ npm install
 npm start
 ```
 
-## Real crypto prices
+## Data
 
-The API loads the closing prices from CoinGecko once, when it starts. No account is needed. If that fails, it uses invented prices for everything and the page says so. It never mixes the two for one coin, because a real start price with an invented end price would give a meaningless return.
+**Prices.** The API loads all prices once, when it starts. If that fails, it uses invented prices for everything and the page says so. It never mixes the two for one coin, because a real start price with an invented end price would give a meaningless return. To work offline, set `Prices:Provider` to `Sample` in `appsettings.json`.
 
-Without a key, CoinGecko accepts only a few requests per minute, so restarting the API several times in a row can cause that. Wait a minute, or store a free [demo key](https://www.coingecko.com/en/api/pricing) outside the project:
+A month runs from the closing price on the last day of the month before to the closing price on its own last day.
 
-```powershell
-dotnet user-secrets set "Prices:ApiKey" "<your key>" --project src/PortfolioExplainer.Api
-```
+Companies that want to use Bitstamp's data commercially need a licence from Bitstamp.
 
-To work offline with invented prices only, set `Prices:Provider` to `Sample` in `appsettings.json`.
+**Clients.** Clients are saved in a SQLite file, `src/PortfolioExplainer.Api/portfolios.db`, which is created with 12 sample clients on the first start. Delete the file to start again.
 
 ## Use an AI model
 
@@ -86,10 +86,10 @@ One application, split into modules with one-way dependencies.
 
 It is a modular monolith rather than microservices because one small team, one deployment and one data set do not need network calls in between. The modules only meet through interfaces and records, so one can still be split off later.
 
-Three interfaces are meant to be replaced:
+Three interfaces hide the parts most likely to change:
 
-- `IPortfolioStore`: a database instead of sample clients
-- `IPriceSource`: other market data. `CoinGeckoPriceSource` adds real crypto prices on top of `SamplePriceSource`, and stocks could follow the same way
+- `IPortfolioStore`: where clients are kept. `DatabasePortfolioStore` uses Entity Framework Core with SQLite
+- `IPriceSource`: market data. `RealCryptoPriceSource` adds real crypto prices on top of `SamplePriceSource`, and stocks could follow the same way
 - `IExplanationGenerator`: another way to write the text. `AiExplanationGenerator` works with any `IChatClient`, so a cloud model only needs a new line in `ExplanationSetup`
 
 ## API
@@ -97,6 +97,11 @@ Three interfaces are meant to be replaced:
 | Endpoint | Returns |
 |---|---|
 | `GET /api/clients` | Clients |
+| `POST /api/clients` | Adds a client |
+| `GET`, `PUT`, `DELETE /api/clients/{id}` | One client with their holdings |
+| `GET /api/instruments?month=2026-11` | What a client can hold, with prices at the start of the month |
+| `GET /api/templates` | Types of investor |
+| `GET /api/templates/{id}/draft?month=2026-11` | A random portfolio that suits one, not saved. Use `random` for any type |
 | `GET /api/months` | Months that have a report |
 | `GET /api/prices` | Whether the prices are real or invented |
 | `GET /api/clients/{id}/attribution?month=2026-11` | The calculated figures |
@@ -104,7 +109,8 @@ Three interfaces are meant to be replaced:
 
 ## Known limits
 
-- The calculation assumes nothing was bought, sold, deposited or withdrawn during the month.
+- The calculation assumes nothing was bought, sold, deposited or withdrawn. Every month uses the holdings as they are now, so changing them changes older months too.
+- The explanation says which holdings caused a change, not why their prices moved. That would need news sources.
 - The figure check confirms that a number was calculated. It does not notice a correct number attached to the wrong holding, or a gain described as a loss. A person should read an AI text before it goes to a client.
-- The months are fixed to October and November 2026. CoinGecko's free plan goes back 365 days, so from October 2027 they need newer dates to keep using real prices.
-- There is no sign-in, so do not put real client data in it.
+- The database is created once and has no migrations. After a change to its tables, delete the file.
+- There is no sign-in. Anyone who can open the app can change its clients, so do not put real client data in it.

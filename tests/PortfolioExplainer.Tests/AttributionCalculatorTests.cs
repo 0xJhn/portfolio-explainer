@@ -17,9 +17,9 @@ public class AttributionCalculatorTests
             .Price("COIN", 1_000m, 880m)
             .Price("CASH", 1m, 1m);
         var portfolio = Portfolio(
-            new Holding("STOCK", "Stock", AssetClass.Stock, 300m, "EUR"),
-            new Holding("COIN", "Coin", AssetClass.Crypto, 15m, "EUR"),
-            new Holding("CASH", "Cash", AssetClass.Cash, 55_000m, "EUR"));
+            Hold("STOCK", AssetClass.Stock, 300m, "EUR"),
+            Hold("COIN", AssetClass.Crypto, 15m, "EUR"),
+            Hold("CASH", AssetClass.Cash, 55_000m, "EUR"));
 
         var report = new AttributionCalculator(prices).Calculate(portfolio, Start, End);
 
@@ -35,7 +35,7 @@ public class AttributionCalculatorTests
     public void Separates_price_from_currency()
     {
         var prices = new FakePrices().Price("COIN", 100m, 110m).Rate(0.90m, 0.80m);
-        var portfolio = Portfolio(new Holding("COIN", "Coin", AssetClass.Crypto, 10m, "USD"));
+        var portfolio = Portfolio(Hold("COIN", AssetClass.Crypto, 10m, "USD"));
 
         var coin = Assert.Single(new AttributionCalculator(prices).Calculate(portfolio, Start, End).Contributions);
 
@@ -44,14 +44,10 @@ public class AttributionCalculatorTests
         Assert.Equal(-20m, coin.Change);
     }
 
-    [Theory]
-    [InlineData("de-vries")]
-    [InlineData("bakker")]
-    public void Contributions_add_up_to_the_portfolio_return(string clientId)
+    [Fact]
+    public void Contributions_add_up_to_the_portfolio_return()
     {
-        var portfolio = new SamplePortfolioStore().Find(clientId)!;
-
-        var report = new AttributionCalculator(new SamplePriceSource()).Calculate(portfolio, Start, End);
+        var report = TestData.Report;
 
         Assert.Equal(report.ReturnPercent, report.Contributions.Sum(c => c.ContributionPoints), 10);
         Assert.All(report.Contributions, c => Assert.Equal(c.Change, c.PriceEffect + c.CurrencyEffect));
@@ -60,16 +56,19 @@ public class AttributionCalculatorTests
     [Fact]
     public void Refuses_to_guess_a_missing_price()
     {
-        var portfolio = Portfolio(new Holding("UNKNOWN", "Unknown", AssetClass.Stock, 1m, "EUR"));
+        var portfolio = Portfolio(Hold("UNKNOWN", AssetClass.Stock, 1m, "EUR"));
 
         Assert.Throws<MissingMarketDataException>(
-            () => new AttributionCalculator(new SamplePriceSource()).Calculate(portfolio, Start, End));
+            () => new AttributionCalculator(new SamplePriceSource([Start, End])).Calculate(portfolio, Start, End));
     }
 
     [Fact]
     public void Rejects_an_empty_portfolio() =>
         Assert.Throws<InvalidOperationException>(
-            () => new AttributionCalculator(new SamplePriceSource()).Calculate(Portfolio(), Start, End));
+            () => new AttributionCalculator(new SamplePriceSource([Start, End])).Calculate(Portfolio(), Start, End));
+
+    private static Holding Hold(string id, AssetClass assetClass, decimal quantity, string currency) =>
+        new(new Instrument(id, id, assetClass, currency), quantity);
 
     private static ClientPortfolio Portfolio(params Holding[] holdings) => new("test", "Test", "EUR", holdings);
 

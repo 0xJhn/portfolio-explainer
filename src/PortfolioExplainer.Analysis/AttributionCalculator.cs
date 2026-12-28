@@ -27,9 +27,9 @@ public class AttributionCalculator(IPriceSource prices)
 
         var contributions = movements
             .Select(m => new HoldingContribution(
-                m.Holding.InstrumentId,
-                m.Holding.Name,
-                m.Holding.AssetClass,
+                m.Holding.Instrument.Id,
+                m.Holding.Instrument.Name,
+                m.Holding.Instrument.AssetClass,
                 m.StartValue,
                 m.EndValue,
                 m.EndValue - m.StartValue,
@@ -55,10 +55,10 @@ public class AttributionCalculator(IPriceSource prices)
 
     private Movement Measure(Holding holding, string baseCurrency, DateOnly startDate, DateOnly endDate)
     {
-        var startPrice = prices.GetPrice(holding.InstrumentId, startDate);
-        var endPrice = prices.GetPrice(holding.InstrumentId, endDate);
-        var startRate = prices.GetExchangeRate(holding.Currency, baseCurrency, startDate);
-        var endRate = prices.GetExchangeRate(holding.Currency, baseCurrency, endDate);
+        var startPrice = prices.GetPrice(holding.Instrument.Id, startDate);
+        var endPrice = prices.GetPrice(holding.Instrument.Id, endDate);
+        var startRate = prices.GetExchangeRate(holding.Instrument.Currency, baseCurrency, startDate);
+        var endRate = prices.GetExchangeRate(holding.Instrument.Currency, baseCurrency, endDate);
 
         // Price moves at the old rate, then the rate moves at the new price, so the two add up exactly.
         return new Movement(

@@ -59,7 +59,11 @@ describe('App', () => {
       { id: 'a', name: 'Client A' },
       { id: 'b', name: 'Client B' },
     ]);
-    http.expectOne('/api/months').flush(['2026-10', '2026-11']);
+    http.expectOne('/api/months').flush([
+      { id: '2025-12', start: '2025-11-30', end: '2025-12-31' },
+      { id: '2026-10', start: '2026-09-30', end: '2026-10-31' },
+      { id: '2026-11', start: '2026-10-31', end: '2026-11-30' },
+    ]);
     await settle();
   }
 
@@ -93,7 +97,7 @@ describe('App', () => {
   });
 
   it.each([
-    { origin: 'CoinGecko', expected: 'Bitcoin, Ethereum and the exchange rate are real' },
+    { origin: 'Real', expected: 'are real. Stock and bond prices are invented' },
     { origin: 'SampleAfterFailure', expected: 'could not be loaded, so all prices are invented' },
     { origin: 'Sample', expected: 'Fictional clients and invented prices' },
   ])('says which prices are real: $origin', async ({ origin, expected }) => {
@@ -133,6 +137,154 @@ describe('App', () => {
 
     http.expectOne('/api/clients/b/attribution?month=2026-11');
     http.expectOne('/api/clients/b/explanation?month=2026-11');
+  });
+
+  it('groups the months by year, newest first, and shows the dates of the report', async () => {
+    await loadLists();
+    http.expectOne('/api/clients/a/attribution?month=2026-11').flush(report);
+    await settle();
+
+    const groups = Array.from(page.querySelectorAll('optgroup'));
+    expect(groups.map((g) => g.label)).toEqual(['2026', '2025']);
+    expect(groups[0].querySelector('option')?.value).toBe('2026-11');
+    expect(page.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Closing prices of 31 October 2026 compared with 30 November 2026',
+    );
+  });
+
+  function button(label: string): HTMLButtonElement {
+    const found = Array.from(page.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === label,
+    );
+    if (!found) throw new Error(`No button "${label}"`);
+    return found;
+  }
+
+  async function click(label: string): Promise<void> {
+    button(label).click();
+    await settle();
+  }
+
+  function type(element: HTMLInputElement, value: string): void {
+    element.value = value;
+    element.dispatchEvent(new Event('input'));
+  }
+
+  function flushInstruments(): void {
+    http.expectOne('/api/templates').flush([{ id: 'careful', name: 'Careful' }]);
+    http.expectOne('/api/instruments?month=2026-11').flush([
+      { id: 'ASML', name: 'ASML', assetClass: 'Stock', startPrice: 100 },
+      { id: 'BTC', name: 'Bitcoin', assetClass: 'Crypto', startPrice: 50_000 },
+    ]);
+  }
+
+  it('adds a client that starts with random holdings', async () => {
+    await loadLists();
+    await click('Add client');
+    flushInstruments();
+    http.expectOne('/api/templates/random/draft?month=2026-11').flush({
+      name: 'Anna Bos',
+      holdings: [{ instrumentId: 'ASML', quantity: 20 }],
+    });
+    await settle();
+
+    const row = page.querySelector('.holdings li')!;
+    expect(row.querySelector('select')?.value).toBe('ASML');
+    expect(row.textContent).toContain('(€2,000)');
+
+    type(row.querySelector('input')!, '30');
+    await click('Add a holding');
+    expect(page.querySelector('.total')?.textContent).toContain('(€13,000)');
+    expect(button('Add a holding').disabled).toBe(true);
+
+    await click('Save');
+    const post = http.expectOne({ method: 'POST', url: '/api/clients' });
+    expect(post.request.body).toEqual({
+      name: 'Anna Bos',
+      holdings: [
+        { instrumentId: 'ASML', quantity: 30 },
+        { instrumentId: 'BTC', quantity: 0.2 },
+      ],
+    });
+    post.flush({ ...post.request.body, id: 'new' });
+    await settle();
+    http.expectOne('/api/clients').flush([
+      { id: 'a', name: 'Client A' },
+      { id: 'new', name: 'Anna Bos' },
+    ]);
+    await settle();
+
+    expect(page.querySelector('form')).toBeNull();
+    expect(page.querySelector('select')?.value).toBe('new');
+    http.expectOne('/api/clients/new/attribution?month=2026-11');
+  });
+
+  it('changes a client and reloads the report', async () => {
+    await loadLists();
+    http.expectOne('/api/clients/a/attribution?month=2026-11').flush(report);
+    http
+      .expectOne('/api/clients/a/explanation?month=2026-11')
+      .flush({ text: 'Coin fell.', source: 'template', fallback: null, rejectedFigures: [] });
+    await settle();
+    await click('Change');
+    flushInstruments();
+    http.expectOne('/api/clients/a').flush({
+      id: 'a',
+      name: 'Client A',
+      holdings: [
+        { instrumentId: 'ASML', quantity: 20 },
+        { instrumentId: 'BTC', quantity: 1 },
+      ],
+    });
+    await settle();
+
+    await click('Remove');
+    await click('Save');
+    const put = http.expectOne({ method: 'PUT', url: '/api/clients/a' });
+    expect(put.request.body.holdings).toEqual([{ instrumentId: 'BTC', quantity: 1 }]);
+    put.flush({ ...put.request.body, id: 'a' });
+    await settle();
+
+    http.expectOne('/api/clients/a/attribution?month=2026-11');
+    http.expectOne('/api/clients/a/explanation?month=2026-11');
+  });
+
+  it('shows why a client was refused and keeps the form open', async () => {
+    await loadLists();
+    await click('Add client');
+    flushInstruments();
+    http
+      .expectOne('/api/templates/random/draft?month=2026-11')
+      .flush({ name: 'Anna Bos', holdings: [{ instrumentId: 'ASML', quantity: 20 }] });
+    await settle();
+    await click('Save');
+    http
+      .expectOne({ method: 'POST', url: '/api/clients' })
+      .flush(
+        { errors: { holdings: ['Use every investment only once.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await settle();
+
+    expect(page.querySelector('form [role=alert]')?.textContent).toContain(
+      'Use every investment only once.',
+    );
+  });
+
+  it('deletes a client only after a confirmation', async () => {
+    await loadLists();
+    await click('Delete');
+    http.expectNone({ method: 'DELETE', url: '/api/clients/a' });
+    expect(page.querySelector('.confirm')?.textContent).toContain('Delete Client A');
+
+    page.querySelector<HTMLButtonElement>('.confirm .primary')!.click();
+    await settle();
+    http.expectOne({ method: 'DELETE', url: '/api/clients/a' }).flush(null);
+    await settle();
+
+    expect(page.querySelector('select')?.value).toBe('b');
+    expect(page.querySelector('.confirm')).toBeNull();
+    http.expectOne('/api/clients/b/attribution?month=2026-11');
   });
 
   it('keeps the figures when only the explanation fails', async () => {

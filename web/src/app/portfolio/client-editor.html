@@ -1,0 +1,78 @@
+<form class="card" (submit)="save($event)">
+  <h2>{{ clientId() === undefined ? 'Add a client' : 'Change client and holdings' }}</h2>
+  <p class="note">
+    The amounts in brackets are what a holding was worth on {{ longDate(month().start) }}, the start
+    of the chosen month. Every month is calculated as if the client always held these amounts.
+  </p>
+
+  <div class="fields">
+    <label>
+      Name
+      <input
+        type="text"
+        required
+        maxlength="60"
+        autocomplete="off"
+        [value]="name()"
+        (input)="name.set(text($event))"
+      />
+    </label>
+    <label>
+      Random holdings for
+      <select (change)="templateId.set(text($event))">
+        <option value="">Any type of investor</option>
+        @for (template of templates.value(); track template.id) {
+          <option [value]="template.id">{{ template.name }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" [disabled]="busy()" (click)="pickRandom()">Pick random holdings</button>
+  </div>
+
+  @if (instruments.error()) {
+    <p class="error" role="alert">The list of investments could not be loaded.</p>
+  }
+
+  <ul class="holdings">
+    @for (row of rows(); track row.key) {
+      <li>
+        <select aria-label="Investment" (change)="change(row.key, { instrumentId: text($event) })">
+          @for (choice of choices(row); track choice.id) {
+            <option [value]="choice.id" [selected]="choice.id === row.instrumentId">
+              {{ choice.name }}
+            </option>
+          }
+        </select>
+        <input
+          type="number"
+          [attr.aria-label]="
+            row.instrumentId === 'CASH-EUR' ? 'Amount in euros' : 'Number of units'
+          "
+          required
+          min="0.000001"
+          max="1000000000"
+          step="any"
+          [value]="row.startQuantity"
+          (input)="change(row.key, { quantity: number($event) })"
+        />
+        <span class="worth">({{ euros(row) }})</span>
+        <button type="button" class="quiet" (click)="removeHolding(row.key)">Remove</button>
+      </li>
+    } @empty {
+      <li class="note">{{ busy() ? 'Loading…' : 'No holdings yet. Add at least one.' }}</li>
+    }
+  </ul>
+
+  <p class="total">Total ({{ totalEuros() }})</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" [disabled]="!canAdd()" (click)="addHolding()">Add a holding</button>
+    <span class="spacer"></span>
+    <button type="button" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" class="primary" [disabled]="busy() || !rows().length">Save</button>
+  </div>
+</form>

@@ -1,15 +1,12 @@
 using Microsoft.Extensions.AI;
 using PortfolioExplainer.Analysis;
 using PortfolioExplainer.Explanation;
-using PortfolioExplainer.MarketData;
-using PortfolioExplainer.Portfolio;
 
 namespace PortfolioExplainer.Tests;
 
 public class AiExplanationGeneratorTests
 {
-    private static readonly AttributionReport Report = new AttributionCalculator(new SamplePriceSource())
-        .Calculate(new SamplePortfolioStore().Find("de-vries")!, new DateOnly(2026, 10, 31), new DateOnly(2026, 11, 30));
+    private static readonly AttributionReport Report = TestData.Report;
 
     [Fact]
     public async Task Gives_the_model_calculated_figures_sorted_by_direction()
