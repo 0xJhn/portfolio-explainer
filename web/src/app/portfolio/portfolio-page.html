@@ -1,0 +1,111 @@
+<main>
+  <header>
+    <h1>Portfolio Explainer</h1>
+    <p class="note">Fictional clients and invented prices. Not investment advice.</p>
+  </header>
+
+  @if (failed()) {
+    <section class="card" role="alert">
+      <p>The portfolio data could not be loaded. Check that the API is running, then try again.</p>
+      <button type="button" (click)="retry()">Try again</button>
+    </section>
+  } @else {
+    <div class="filters">
+      <label>
+        Client
+        <select (change)="clientId.set(selected($event))">
+          @for (client of clients.value(); track client.id) {
+            <option [value]="client.id" [selected]="client.id === clientId()">
+              {{ client.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        Month
+        <select (change)="month.set(selected($event))">
+          @for (option of months.value(); track option) {
+            <option [value]="option" [selected]="option === month()">
+              {{ monthName(option) }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (report.value(); as report) {
+      <section class="card">
+        <h2>{{ report.clientName }}, {{ monthName(report.endDate.slice(0, 7)) }}</h2>
+        <p class="headline">{{ signedNumber(report.returnPercent) }}%</p>
+        <p class="note">
+          {{ signedMoney(report.change, report.baseCurrency) }}, from
+          {{ money(report.startValue, report.baseCurrency) }} to
+          {{ money(report.endValue, report.baseCurrency) }}
+        </p>
+
+        <h3>Why</h3>
+        @if (explanation.error()) {
+          <p>The explanation could not be loaded. The figures below are still correct.</p>
+        } @else if (explanation.value(); as explanation) {
+          <p class="explanation">{{ explanation.text }}</p>
+          <p class="note">
+            @if (explanation.rejectedFigures.length) {
+              The AI text was replaced because it contained figures that were not calculated.
+            } @else if (explanation.source === 'template') {
+              Written from a fixed template. No AI model is connected yet.
+            } @else {
+              Written by {{ explanation.source }}. Every figure was checked against the calculation.
+            }
+          </p>
+        } @else {
+          <p class="note">Writing the explanation…</p>
+        }
+      </section>
+
+      <section class="card">
+        <h2>What each holding contributed</h2>
+        <p class="note">Percentage points of the portfolio's return</p>
+        <app-contribution-chart
+          [contributions]="report.contributions"
+          [currency]="report.baseCurrency"
+        />
+      </section>
+
+      <section class="card">
+        <h2>All figures</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Holding</th>
+                <th scope="col">Type</th>
+                <th scope="col">Start</th>
+                <th scope="col">End</th>
+                <th scope="col">Price effect</th>
+                <th scope="col">Currency effect</th>
+                <th scope="col">Return</th>
+                <th scope="col">Contribution</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of report.contributions; track row.instrumentId) {
+                <tr>
+                  <th scope="row">{{ row.name }}</th>
+                  <td>{{ row.assetClass }}</td>
+                  <td>{{ money(row.startValue, report.baseCurrency) }}</td>
+                  <td>{{ money(row.endValue, report.baseCurrency) }}</td>
+                  <td>{{ signedMoney(row.priceEffect, report.baseCurrency) }}</td>
+                  <td>{{ signedMoney(row.currencyEffect, report.baseCurrency) }}</td>
+                  <td>{{ signedNumber(row.returnPercent) }}%</td>
+                  <td>{{ signedNumber(row.contributionPoints) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <p class="note">Loading the portfolio…</p>
+    }
+  }
+</main>

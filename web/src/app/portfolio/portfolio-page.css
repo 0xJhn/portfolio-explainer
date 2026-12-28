@@ -1,0 +1,118 @@
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.125rem;
+}
+
+h3 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+
+.note {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+select,
+button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+button {
+  margin-top: 0.75rem;
+  cursor: pointer;
+}
+
+.card {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.headline {
+  margin-top: 0.5rem;
+  font-size: 3rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.explanation {
+  max-width: 65ch;
+  margin-top: 0.25rem;
+}
+
+app-contribution-chart {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.scroll {
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--grid);
+  text-align: right;
+  white-space: nowrap;
+}
+
+th {
+  font-weight: 500;
+}
+
+thead th {
+  color: var(--ink-soft);
+}
+
+:is(th, td):nth-child(-n + 2) {
+  text-align: left;
+}

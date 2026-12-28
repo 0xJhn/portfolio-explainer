@@ -1,0 +1,22 @@
+<ul class="chart">
+  @for (bar of bars(); track bar.id) {
+    <li class="row" tabindex="0">
+      <span class="name">{{ bar.name }}</span>
+      <span class="plot">
+        <span class="zero" [style.left.%]="scale().zero"></span>
+        <span
+          class="bar"
+          [class.loss]="bar.loss"
+          [style.left.%]="bar.start"
+          [style.width.%]="bar.width"
+        ></span>
+        <span class="value" [class.before]="bar.loss" [style.left.%]="bar.end">{{
+          bar.label
+        }}</span>
+      </span>
+      <span class="tip">
+        Own return {{ bar.ownReturn }} · price {{ bar.price }} · exchange rate {{ bar.exchange }}
+      </span>
+    </li>
+  }
+</ul>
