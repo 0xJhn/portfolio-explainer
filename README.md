@@ -1,6 +1,6 @@
 # Portfolio Explainer
 
-https://github.com/user-attachments/assets/7bcd648b-e61d-4e96-8abe-4eb7ebafc47e
+https://github.com/user-attachments/assets/f3ad87bc-1139-4f37-a326-6e29081f2c1e
 
 Answers the question "why did this client's portfolio drop 4% this month?" for portfolios that mix stocks, bonds and crypto.
 
