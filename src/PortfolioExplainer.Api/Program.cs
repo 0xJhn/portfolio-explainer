@@ -1,27 +1,41 @@
 using System.Text.Json.Serialization;
-using PortfolioExplainer.Analysis;
-using PortfolioExplainer.Api;
+using PortfolioExplainer.Api.Endpoints;
+using PortfolioExplainer.Api.Errors;
+using PortfolioExplainer.Application;
+using PortfolioExplainer.Infrastructure;
+using PortfolioExplainer.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-using var startupLogs = LoggerFactory.Create(logging => logging.AddConsole());
-var prices = await PriceSetup.LoadAsync(
-    builder.Configuration.GetSection("Prices").Get<PriceSettings>() ?? new PriceSettings(),
-    DateTimeOffset.UtcNow,
-    startupLogs.CreateLogger(nameof(PriceSetup)));
+using (var startupLogs = LoggerFactory.Create(logging => logging.AddConsole()))
+{
+    await builder.Services.AddInfrastructureAsync(
+        builder.Configuration, builder.Environment.ContentRootPath, startupLogs.CreateLogger("Startup"));
+}
 
-builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddSingleton(prices.Source);
-builder.Services.AddSingleton<AttributionCalculator>();
-builder.Services.AddClients(builder.Configuration, builder.Environment.ContentRootPath);
-builder.Services.AddExplanations(builder.Configuration);
+builder.Services
+    .AddApplication()
+    .AddOpenApi()
+    .AddProblemDetails()
+    .AddExceptionHandler<ApiExceptionHandler>()
+    .ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
-await app.Services.PrepareClientsAsync();
 
-var api = app.MapGroup("/api");
-api.MapClients();
-api.MapReports(prices.Origin);
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+app.MapOpenApi();
+app.MapGroup("/api")
+    .MapClients()
+    .MapTemplates()
+    .MapMarket()
+    .MapReports();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(CancellationToken.None);
+}
 
 app.Run();
 

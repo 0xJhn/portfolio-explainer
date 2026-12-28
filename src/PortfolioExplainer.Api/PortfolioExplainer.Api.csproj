@@ -1,20 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
-    <ProjectReference Include="..\PortfolioExplainer.Portfolio\PortfolioExplainer.Portfolio.csproj" />
-    <ProjectReference Include="..\PortfolioExplainer.MarketData\PortfolioExplainer.MarketData.csproj" />
-    <ProjectReference Include="..\PortfolioExplainer.Analysis\PortfolioExplainer.Analysis.csproj" />
-    <ProjectReference Include="..\PortfolioExplainer.Explanation\PortfolioExplainer.Explanation.csproj" />
+    <ProjectReference Include="..\PortfolioExplainer.Application\PortfolioExplainer.Application.csproj" />
+    <ProjectReference Include="..\PortfolioExplainer.Infrastructure\PortfolioExplainer.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="OllamaSharp" Version="5.5.7" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
-
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
 
 </Project>
