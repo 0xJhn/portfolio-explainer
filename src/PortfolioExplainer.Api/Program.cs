@@ -8,9 +8,14 @@ using PortfolioExplainer.Portfolio;
 
 var builder = WebApplication.CreateBuilder(args);
 
+using var startupLogs = LoggerFactory.Create(logging => logging.AddConsole());
+var prices = await PriceSetup.LoadAsync(
+    builder.Configuration.GetSection("Prices").Get<PriceSettings>() ?? new PriceSettings(),
+    startupLogs.CreateLogger(nameof(PriceSetup)));
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IPortfolioStore, SamplePortfolioStore>();
-builder.Services.AddSingleton<IPriceSource, SamplePriceSource>();
+builder.Services.AddSingleton(prices.Source);
 builder.Services.AddSingleton<AttributionCalculator>();
 builder.Services.AddExplanations(builder.Configuration);
 
@@ -19,6 +24,9 @@ var api = app.MapGroup("/api");
 
 api.MapGet("/clients", (IPortfolioStore store) =>
     store.GetAll().Select(p => new ClientSummary(p.ClientId, p.ClientName)));
+
+// Lets the page say which prices are real.
+api.MapGet("/prices", () => new PriceInfo(prices.Origin));
 
 // The first valuation date only serves as a starting point, so it has no report of its own.
 api.MapGet("/months", (IPriceSource prices) =>
@@ -54,5 +62,7 @@ static AttributionReport? BuildReport(
 }
 
 public record ClientSummary(string Id, string Name);
+
+public record PriceInfo(PriceOrigin Origin);
 
 public partial class Program;

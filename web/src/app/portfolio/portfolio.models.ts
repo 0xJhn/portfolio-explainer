@@ -3,6 +3,10 @@ export interface ClientSummary {
   name: string;
 }
 
+export interface PriceInfo {
+  origin: 'Sample' | 'CoinGecko' | 'SampleAfterFailure';
+}
+
 export interface HoldingContribution {
   instrumentId: string;
   name: string;

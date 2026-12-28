@@ -67,7 +67,7 @@ public class AiExplanationGenerator(IChatClient client, string source) : IExplan
         var currencyEffect = report.Contributions.Sum(c => c.CurrencyEffect);
         var exchangeRates = currencyEffect == 0
             ? "no effect"
-            : $"{(currencyEffect < 0 ? "cost" : "added")} {Wording.Money(currencyEffect, currency)} of the total";
+            : Wording.CurrencyEffect(currencyEffect, report.Change, currency);
 
         return string.Join(
             "\n",

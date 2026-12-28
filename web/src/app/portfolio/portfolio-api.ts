@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { AttributionReport, ClientSummary, Explanation } from './portfolio.models';
+import { AttributionReport, ClientSummary, Explanation, PriceInfo } from './portfolio.models';
 
 export interface ReportSelection {
   clientId: string;
@@ -16,6 +16,10 @@ export class PortfolioApi {
 
   months() {
     return httpResource<string[]>(() => '/api/months');
+  }
+
+  prices() {
+    return httpResource<PriceInfo>(() => '/api/prices');
   }
 
   attribution(selection: () => ReportSelection | undefined) {

@@ -14,6 +14,12 @@ export class PortfolioPage {
 
   protected readonly clients = this.api.clients();
   protected readonly months = this.api.months();
+  protected readonly prices = this.api.prices();
+
+  // Unknown until the API has answered, and then the page claims nothing about the prices.
+  protected readonly priceOrigin = computed(() =>
+    this.prices.hasValue() ? this.prices.value().origin : undefined,
+  );
 
   // Start on the first client and the latest month, until the user picks something else.
   protected readonly clientId = linkedSignal(() =>
@@ -46,7 +52,13 @@ export class PortfolioPage {
   }
 
   protected retry(): void {
-    for (const resource of [this.clients, this.months, this.report, this.explanation]) {
+    for (const resource of [
+      this.clients,
+      this.months,
+      this.prices,
+      this.report,
+      this.explanation,
+    ]) {
       resource.reload();
     }
   }

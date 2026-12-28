@@ -44,7 +44,7 @@ public class TemplateExplanationGenerator : IExplanationGenerator
         if (currencyEffect != 0)
         {
             sentences.Add(
-                $"Exchange rates {(currencyEffect < 0 ? "cost" : "added")} {Wording.Money(currencyEffect, report.BaseCurrency)} of the total.");
+                $"Exchange rates {Wording.CurrencyEffect(currencyEffect, report.Change, report.BaseCurrency)}.");
         }
 
         return string.Join(" ", sentences);

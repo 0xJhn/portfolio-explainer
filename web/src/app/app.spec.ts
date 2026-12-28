@@ -92,6 +92,26 @@ describe('App', () => {
     expect(page.textContent?.replace(/\s+/g, ' ')).toContain(expected);
   });
 
+  it.each([
+    { origin: 'CoinGecko', expected: 'Bitcoin, Ethereum and the exchange rate are real' },
+    { origin: 'SampleAfterFailure', expected: 'could not be loaded, so all prices are invented' },
+    { origin: 'Sample', expected: 'Fictional clients and invented prices' },
+  ])('says which prices are real: $origin', async ({ origin, expected }) => {
+    http.expectOne('/api/prices').flush({ origin });
+    await settle();
+
+    expect(page.querySelector('header')?.textContent?.replace(/\s+/g, ' ')).toContain(expected);
+  });
+
+  it('claims nothing about the prices when it does not know', async () => {
+    http.expectOne('/api/prices').error(new ProgressEvent('error'));
+    await settle();
+
+    const header = page.querySelector('header')?.textContent;
+    expect(header).toContain('Fictional clients.');
+    expect(header).not.toMatch(/real|invented/);
+  });
+
   it('draws losses left of the zero line and gains right of it', async () => {
     await loadLists();
     http.expectOne('/api/clients/a/attribution?month=2026-11').flush(report);

@@ -74,6 +74,27 @@ public class ExplanationTests
         Assert.Equal("The portfolio fell 4.2%.", result.Text);
     }
 
+    [Theory]
+    [InlineData(-1, -1, "Exchange rates cost EUR 483 of the total.")]
+    [InlineData(-1, 1, "Exchange rates softened the loss by EUR 483.")]
+    [InlineData(1, 1, "Exchange rates added EUR 483 of the total.")]
+    [InlineData(1, -1, "Exchange rates reduced the gain by EUR 483.")]
+    [InlineData(0, -1, "Exchange rates cost EUR 483.")]
+    public async Task Says_whether_exchange_rates_helped_or_hurt(int totalSign, int currencySign, string expected)
+    {
+        var report = Report with
+        {
+            Change = totalSign * Math.Abs(Report.Change),
+            Contributions = Report.Contributions
+                .Select(c => c with { CurrencyEffect = currencySign * Math.Abs(c.CurrencyEffect) })
+                .ToList(),
+        };
+
+        var text = await new TemplateExplanationGenerator().GenerateAsync(report, CancellationToken.None);
+
+        Assert.EndsWith(expected, text);
+    }
+
     [Fact]
     public async Task Uses_the_template_when_the_generator_fails()
     {

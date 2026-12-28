@@ -15,6 +15,19 @@ internal static class Wording
 
     public static string Money(decimal value, string currency) => $"{currency} {Number(value, 0)}";
 
+    /// <summary>What exchange rates did, to follow "Exchange rates". The effect must not be zero.</summary>
+    public static string CurrencyEffect(decimal effect, decimal totalChange, string currency)
+    {
+        var amount = Money(effect, currency);
+        return (effect < 0, Math.Sign(totalChange)) switch
+        {
+            (false, -1) => $"softened the loss by {amount}",
+            (true, 1) => $"reduced the gain by {amount}",
+            (true, _) => $"cost {amount}{(totalChange == 0 ? "" : " of the total")}",
+            (false, _) => $"added {amount}{(totalChange == 0 ? "" : " of the total")}",
+        };
+    }
+
     private static string Number(decimal value, int decimals) =>
         Math.Round(Math.Abs(value), decimals, MidpointRounding.AwayFromZero)
             .ToString($"N{decimals}", CultureInfo.InvariantCulture);

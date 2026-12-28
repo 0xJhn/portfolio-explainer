@@ -4,7 +4,7 @@ Answers the question "why did this client's portfolio drop 4% this month?" for p
 
 The code calculates what each holding contributed. An AI model then puts those figures into words, and any text containing a figure that was not calculated is rejected. Without a model, a fixed template writes the explanation.
 
-All clients are fictional and all prices are invented. This is not investment advice.
+All clients are fictional. The prices of Bitcoin and Ethereum and the USD/EUR rate are real, with data provided by [CoinGecko](https://www.coingecko.com). Stock and bond prices are invented. This is not investment advice.
 
 ## Run it
 
@@ -23,6 +23,18 @@ cd web
 npm install
 npm start
 ```
+
+## Real crypto prices
+
+The API loads the closing prices from CoinGecko once, when it starts. No account is needed. If that fails, it uses invented prices for everything and the page says so. It never mixes the two for one coin, because a real start price with an invented end price would give a meaningless return.
+
+Without a key, CoinGecko accepts only a few requests per minute, so restarting the API several times in a row can cause that. Wait a minute, or store a free [demo key](https://www.coingecko.com/en/api/pricing) outside the project:
+
+```powershell
+dotnet user-secrets set "Prices:ApiKey" "<your key>" --project src/PortfolioExplainer.Api
+```
+
+To work offline with invented prices only, set `Prices:Provider` to `Sample` in `appsettings.json`.
 
 ## Use an AI model
 
@@ -77,7 +89,7 @@ It is a modular monolith rather than microservices because one small team, one d
 Three interfaces are meant to be replaced:
 
 - `IPortfolioStore`: a database instead of sample clients
-- `IPriceSource`: real market data instead of invented prices
+- `IPriceSource`: other market data. `CoinGeckoPriceSource` adds real crypto prices on top of `SamplePriceSource`, and stocks could follow the same way
 - `IExplanationGenerator`: another way to write the text. `AiExplanationGenerator` works with any `IChatClient`, so a cloud model only needs a new line in `ExplanationSetup`
 
 ## API
@@ -86,6 +98,7 @@ Three interfaces are meant to be replaced:
 |---|---|
 | `GET /api/clients` | Clients |
 | `GET /api/months` | Months that have a report |
+| `GET /api/prices` | Whether the prices are real or invented |
 | `GET /api/clients/{id}/attribution?month=2026-11` | The calculated figures |
 | `GET /api/clients/{id}/explanation?month=2026-11` | The explanation |
 
@@ -93,4 +106,5 @@ Three interfaces are meant to be replaced:
 
 - The calculation assumes nothing was bought, sold, deposited or withdrawn during the month.
 - The figure check confirms that a number was calculated. It does not notice a correct number attached to the wrong holding, or a gain described as a loss. A person should read an AI text before it goes to a client.
+- The months are fixed to October and November 2026. CoinGecko's free plan goes back 365 days, so from October 2027 they need newer dates to keep using real prices.
 - There is no sign-in, so do not put real client data in it.

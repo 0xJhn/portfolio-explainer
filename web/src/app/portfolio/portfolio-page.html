@@ -1,7 +1,24 @@
 <main>
   <header>
     <h1>Portfolio Explainer</h1>
-    <p class="note">Fictional clients and invented prices. Not investment advice.</p>
+    <p class="note">
+      @switch (priceOrigin()) {
+        @case ('CoinGecko') {
+          Fictional clients. Bitcoin, Ethereum and the exchange rate are real, all other prices are
+          invented. Data provided by <a href="https://www.coingecko.com">CoinGecko</a>.
+        }
+        @case ('SampleAfterFailure') {
+          Fictional clients. The real crypto prices could not be loaded, so all prices are invented.
+        }
+        @case ('Sample') {
+          Fictional clients and invented prices.
+        }
+        @default {
+          Fictional clients.
+        }
+      }
+      Not investment advice.
+    </p>
   </header>
 
   @if (failed()) {
