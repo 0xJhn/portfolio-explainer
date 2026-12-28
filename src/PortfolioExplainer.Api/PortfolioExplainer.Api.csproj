@@ -7,6 +7,10 @@
     <ProjectReference Include="..\PortfolioExplainer.Explanation\PortfolioExplainer.Explanation.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="OllamaSharp" Version="5.5.7" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>

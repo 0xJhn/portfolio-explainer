@@ -49,12 +49,22 @@
         } @else if (explanation.value(); as explanation) {
           <p class="explanation">{{ explanation.text }}</p>
           <p class="note">
-            @if (explanation.rejectedFigures.length) {
-              The AI text was replaced because it contained figures that were not calculated.
-            } @else if (explanation.source === 'template') {
-              Written from a fixed template. No AI model is connected yet.
-            } @else {
-              Written by {{ explanation.source }}. Every figure was checked against the calculation.
+            @switch (explanation.fallback) {
+              @case ('UnknownFigures') {
+                Written from a fixed template. The AI text was rejected because it contained figures
+                that were not calculated.
+              }
+              @case ('Unavailable') {
+                Written from a fixed template, because the AI model did not respond.
+              }
+              @default {
+                @if (explanation.source === 'template') {
+                  Written from a fixed template. No AI model is connected.
+                } @else {
+                  Written by AI ({{ explanation.source }}). Every figure appears in the calculation,
+                  but check the wording before you use it.
+                }
+              }
             }
           </p>
         } @else {

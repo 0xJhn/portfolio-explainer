@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using PortfolioExplainer.Analysis;
+using PortfolioExplainer.Api;
 using PortfolioExplainer.Explanation;
 using PortfolioExplainer.MarketData;
 using PortfolioExplainer.Portfolio;
@@ -11,8 +12,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddSingleton<IPortfolioStore, SamplePortfolioStore>();
 builder.Services.AddSingleton<IPriceSource, SamplePriceSource>();
 builder.Services.AddSingleton<AttributionCalculator>();
-builder.Services.AddSingleton<IExplanationGenerator, TemplateExplanationGenerator>();
-builder.Services.AddSingleton<ExplanationService>();
+builder.Services.AddExplanations(builder.Configuration);
 
 var app = builder.Build();
 var api = app.MapGroup("/api");

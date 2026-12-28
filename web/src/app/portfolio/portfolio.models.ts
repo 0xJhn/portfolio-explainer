@@ -32,5 +32,7 @@ export interface AttributionReport {
 export interface Explanation {
   text: string;
   source: string;
+  /** Why the template replaced the AI text, or null when nothing was replaced. */
+  fallback: 'UnknownFigures' | 'Unavailable' | null;
   rejectedFigures: string[];
 }

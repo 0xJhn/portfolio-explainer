@@ -68,13 +68,28 @@ describe('App', () => {
     http.expectOne('/api/clients/a/attribution?month=2026-11').flush(report);
     http
       .expectOne('/api/clients/a/explanation?month=2026-11')
-      .flush({ text: 'Coin fell.', source: 'template', rejectedFigures: [] });
+      .flush({ text: 'Coin fell.', source: 'template', fallback: null, rejectedFigures: [] });
     await settle();
 
     expect(page.querySelector('.headline')?.textContent).toContain('3.0%');
     expect(page.querySelector('.explanation')?.textContent).toContain('Coin fell.');
-    expect(page.textContent).toContain('No AI model is connected yet');
+    expect(page.textContent).toContain('No AI model is connected');
     expect(page.querySelectorAll('tbody tr').length).toBe(2);
+  });
+
+  it.each([
+    { source: 'some-model', fallback: null, expected: 'Written by AI (some-model)' },
+    { source: 'template', fallback: 'UnknownFigures', expected: 'The AI text was rejected' },
+    { source: 'template', fallback: 'Unavailable', expected: 'the AI model did not respond' },
+  ])('says who wrote the explanation: $expected', async ({ source, fallback, expected }) => {
+    await loadLists();
+    http.expectOne('/api/clients/a/attribution?month=2026-11').flush(report);
+    http
+      .expectOne('/api/clients/a/explanation?month=2026-11')
+      .flush({ text: 'Coin fell.', source, fallback, rejectedFigures: [] });
+    await settle();
+
+    expect(page.textContent?.replace(/\s+/g, ' ')).toContain(expected);
   });
 
   it('draws losses left of the zero line and gains right of it', async () => {

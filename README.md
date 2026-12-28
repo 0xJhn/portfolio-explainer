@@ -2,7 +2,7 @@
 
 Answers the question "why did this client's portfolio drop 4% this month?" for portfolios that mix stocks, bonds and crypto.
 
-The code calculates what each holding contributed. The explanation only puts those figures into words, and any text containing a figure that was not calculated is rejected.
+The code calculates what each holding contributed. An AI model then puts those figures into words, and any text containing a figure that was not calculated is rejected. Without a model, a fixed template writes the explanation.
 
 All clients are fictional and all prices are invented. This is not investment advice.
 
@@ -23,6 +23,30 @@ cd web
 npm install
 npm start
 ```
+
+## Use an AI model
+
+The model runs on your own computer through [Ollama](https://ollama.com), so it is free and no data leaves your machine. Install Ollama, then download the model once (3.3 GB, runs best with about 4 GB of free video memory):
+
+```powershell
+ollama pull qwen3.5:4b
+```
+
+Start the API with the `ollama` profile instead:
+
+```powershell
+dotnet run --project src/PortfolioExplainer.Api --launch-profile ollama
+```
+
+The first explanation is slow because the model has to load. To use another model, change `Ai:Model` in `appsettings.json`.
+
+How the model is kept honest:
+
+- It only gets finished figures, already sorted into what pulled the portfolio down and what pushed it up, so it never calculates.
+- Every figure in its text must appear in the calculation. Otherwise the template text is shown.
+- If it fails or takes longer than 60 seconds, the template text is shown.
+- It never receives the client's name.
+- The page says who wrote the text, and why if the template took over.
 
 ## Test it
 
@@ -54,7 +78,7 @@ Three interfaces are meant to be replaced:
 
 - `IPortfolioStore`: a database instead of sample clients
 - `IPriceSource`: real market data instead of invented prices
-- `IExplanationGenerator`: an AI model instead of the fixed template
+- `IExplanationGenerator`: another way to write the text. `AiExplanationGenerator` works with any `IChatClient`, so a cloud model only needs a new line in `ExplanationSetup`
 
 ## API
 
@@ -68,5 +92,5 @@ Three interfaces are meant to be replaced:
 ## Known limits
 
 - The calculation assumes nothing was bought, sold, deposited or withdrawn during the month.
-- The figure check confirms that a number was calculated. It does not notice a correct number attached to the wrong holding, or a gain described as a loss.
+- The figure check confirms that a number was calculated. It does not notice a correct number attached to the wrong holding, or a gain described as a loss. A person should read an AI text before it goes to a client.
 - There is no sign-in, so do not put real client data in it.

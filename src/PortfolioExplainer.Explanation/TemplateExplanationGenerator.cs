@@ -1,9 +1,8 @@
-using System.Globalization;
 using PortfolioExplainer.Analysis;
 
 namespace PortfolioExplainer.Explanation;
 
-/// <summary>Fixed sentences filled with calculated figures. Stands in for an AI model and is the fallback for one.</summary>
+/// <summary>Fixed sentences filled with calculated figures. Works without an AI model and is the fallback for one.</summary>
 public class TemplateExplanationGenerator : IExplanationGenerator
 {
     public string Source => "template";
@@ -13,13 +12,13 @@ public class TemplateExplanationGenerator : IExplanationGenerator
 
     private static string Write(AttributionReport report)
     {
-        var month = report.EndDate.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+        var month = Wording.Month(report.EndDate);
         var sentences = new List<string>
         {
             report.Change == 0
                 ? $"The portfolio's value did not change in {month}."
-                : $"The portfolio {(report.Change < 0 ? "fell" : "rose")} {Percent(report.ReturnPercent)} in {month}, " +
-                  $"{(report.Change < 0 ? "a loss" : "a gain")} of {Money(report.Change, report.BaseCurrency)}.",
+                : $"The portfolio {(report.Change < 0 ? "fell" : "rose")} {Wording.Percent(report.ReturnPercent)} in {month}, " +
+                  $"{(report.Change < 0 ? "a loss" : "a gain")} of {Wording.Money(report.Change, report.BaseCurrency)}.",
         };
 
         var losers = report.Contributions.Where(c => c.Change < 0).ToList();
@@ -45,23 +44,14 @@ public class TemplateExplanationGenerator : IExplanationGenerator
         if (currencyEffect != 0)
         {
             sentences.Add(
-                $"Exchange rates {(currencyEffect < 0 ? "cost" : "added")} {Money(currencyEffect, report.BaseCurrency)} of the total.");
+                $"Exchange rates {(currencyEffect < 0 ? "cost" : "added")} {Wording.Money(currencyEffect, report.BaseCurrency)} of the total.");
         }
 
         return string.Join(" ", sentences);
     }
 
     private static string Effect(HoldingContribution c) =>
-        $"{(c.Change < 0 ? "lost" : "gained")} {Percent(c.ReturnPercent)} and " +
-        $"{(c.Change < 0 ? "took" : "added")} {Number(c.ContributionPoints, 1)} percentage points " +
+        $"{(c.Change < 0 ? "lost" : "gained")} {Wording.Percent(c.ReturnPercent)} and " +
+        $"{(c.Change < 0 ? "took" : "added")} {Wording.Points(c.ContributionPoints)} " +
         $"{(c.Change < 0 ? "off" : "to")} the portfolio's return";
-
-    private static string Percent(decimal value) => $"{Number(value, 1)}%";
-
-    private static string Money(decimal value, string currency) => $"{currency} {Number(value, 0)}";
-
-    // The sentence already says up or down, so figures are written without a sign.
-    private static string Number(decimal value, int decimals) =>
-        Math.Round(Math.Abs(value), decimals, MidpointRounding.AwayFromZero)
-            .ToString($"N{decimals}", CultureInfo.InvariantCulture);
 }

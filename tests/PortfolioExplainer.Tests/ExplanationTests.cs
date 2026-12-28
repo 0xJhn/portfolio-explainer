@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using PortfolioExplainer.Analysis;
 using PortfolioExplainer.Explanation;
 using PortfolioExplainer.MarketData;
@@ -55,10 +56,10 @@ public class ExplanationTests
     [Fact]
     public async Task Replaces_a_text_that_contains_an_invented_figure()
     {
-        var result = await new ExplanationService(new Scripted("Bitcoin crashed 77%."))
-            .ExplainAsync(Report, CancellationToken.None);
+        var result = await Explain(new Scripted("Bitcoin crashed 77%."));
 
         Assert.Equal("template", result.Source);
+        Assert.Equal(FallbackReason.UnknownFigures, result.Fallback);
         Assert.Equal(["77"], result.RejectedFigures);
         Assert.DoesNotContain("77", result.Text);
     }
@@ -66,11 +67,68 @@ public class ExplanationTests
     [Fact]
     public async Task Keeps_a_text_whose_figures_are_all_calculated()
     {
-        var result = await new ExplanationService(new Scripted("The portfolio fell 4.2%."))
-            .ExplainAsync(Report, CancellationToken.None);
+        var result = await Explain(new Scripted("The portfolio fell 4.2%."));
 
         Assert.Equal("scripted", result.Source);
+        Assert.Null(result.Fallback);
         Assert.Equal("The portfolio fell 4.2%.", result.Text);
+    }
+
+    [Fact]
+    public async Task Uses_the_template_when_the_generator_fails()
+    {
+        var result = await Explain(new Broken());
+
+        Assert.Equal("template", result.Source);
+        Assert.Equal(FallbackReason.Unavailable, result.Fallback);
+        Assert.StartsWith("The portfolio fell 4.2%", result.Text);
+    }
+
+    [Fact]
+    public async Task Uses_the_template_when_the_generator_returns_nothing() =>
+        Assert.Equal(FallbackReason.Unavailable, (await Explain(new Scripted(" "))).Fallback);
+
+    [Fact]
+    public async Task Stops_waiting_for_a_slow_generator()
+    {
+        var service = new ExplanationService(
+            new Endless(), NullLogger<ExplanationService>.Instance, TimeSpan.FromMilliseconds(50));
+
+        var result = await service.ExplainAsync(Report, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(FallbackReason.Unavailable, result.Fallback);
+    }
+
+    [Fact]
+    public async Task Does_no_extra_work_when_the_reader_has_left()
+    {
+        var service = new ExplanationService(new Endless(), NullLogger<ExplanationService>.Instance);
+        using var reader = new CancellationTokenSource(50);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ExplainAsync(Report, reader.Token));
+    }
+
+    private static Task<ExplanationResult> Explain(IExplanationGenerator generator) =>
+        new ExplanationService(generator, NullLogger<ExplanationService>.Instance)
+            .ExplainAsync(Report, CancellationToken.None);
+
+    private class Broken : IExplanationGenerator
+    {
+        public string Source => "broken";
+
+        public Task<string> GenerateAsync(AttributionReport report, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("No connection.");
+    }
+
+    private class Endless : IExplanationGenerator
+    {
+        public string Source => "endless";
+
+        public async Task<string> GenerateAsync(AttributionReport report, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return "";
+        }
     }
 
     private class Scripted(string text) : IExplanationGenerator
