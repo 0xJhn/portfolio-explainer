@@ -34,12 +34,12 @@ All clients are fictional. Crypto prices come from [Bitstamp](https://www.bitsta
 **The code calculates, the AI model only finds the words, and the code checks what it wrote.** Language models write good sentences but can get figures wrong, and in a text about someone's money a wrong figure is worse than a dull sentence.
 
 ```mermaid
-flowchart LR
-    data["Holdings<br/>and prices"] --> calc["Code<br/>calculates"]
-    calc --> ai["AI model<br/>writes a text"]
-    ai --> check{"Code checks<br/>the text"}
-    check -->|passes| show["Text<br/>is shown"]
-    check -->|fails| template["Template text<br/>is shown instead"]
+flowchart TD
+    data["Holdings and prices"] --> calc["Code calculates"]
+    calc --> ai["AI model writes a text"]
+    ai --> check["Code checks the text"]
+    check -->|passes| show["Text is shown"]
+    check -->|fails| template["Template text is shown"]
 ```
 
 **1. The code calculates.** It compares the value of every holding at the start and the end of the month, and separates what the price did from what the exchange rate did.
