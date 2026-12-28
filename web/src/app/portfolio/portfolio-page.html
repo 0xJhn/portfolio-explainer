@@ -104,8 +104,8 @@
           {{ money(report.endValue, report.baseCurrency) }}
         </p>
         <p class="note">
-          Closing prices of {{ longDate(report.startDate) }} compared with
-          {{ longDate(report.endDate) }}
+          Start of month: closing prices of {{ longDate(report.startDate) }}. End of month: closing
+          prices of {{ longDate(report.endDate) }}.
         </p>
 
         <h3>Why</h3>
@@ -126,8 +126,8 @@
                 @if (explanation.source === 'template') {
                   Written from a fixed template. No AI model is connected.
                 } @else {
-                  Written by AI ({{ explanation.source }}). Every figure appears in the calculation,
-                  but check the wording before you use it.
+                  Written by AI ({{ explanation.source }}). The figures are checked automatically,
+                  but the sentences are not. Read them before you send this to a client.
                 }
               }
             }
@@ -154,8 +154,8 @@
               <tr>
                 <th scope="col">Holding</th>
                 <th scope="col">Type</th>
-                <th scope="col">Start</th>
-                <th scope="col">End</th>
+                <th scope="col">Start of month</th>
+                <th scope="col">End of month</th>
                 <th scope="col">Price effect</th>
                 <th scope="col">Currency effect</th>
                 <th scope="col">Return</th>

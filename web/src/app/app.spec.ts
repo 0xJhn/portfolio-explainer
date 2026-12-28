@@ -148,7 +148,7 @@ describe('App', () => {
     expect(groups.map((g) => g.label)).toEqual(['2026', '2025']);
     expect(groups[0].querySelector('option')?.value).toBe('2026-11');
     expect(page.textContent?.replace(/\s+/g, ' ')).toContain(
-      'Closing prices of 31 October 2026 compared with 30 November 2026',
+      'Start of month: closing prices of 31 October 2026. End of month: closing prices of 30 November 2026.',
     );
   });
 
