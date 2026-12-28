@@ -1,5 +1,7 @@
 # Portfolio Explainer
 
+https://github.com/user-attachments/assets/7bcd648b-e61d-4e96-8abe-4eb7ebafc47e
+
 Answers the question "why did this client's portfolio drop 4% this month?" for portfolios that mix stocks, bonds and crypto.
 
 The code calculates what each holding contributed. An AI model then puts those figures into words. A text is rejected when it contains a figure that was not calculated, or says that something rose when it fell. Without a model, a fixed template writes the explanation.
