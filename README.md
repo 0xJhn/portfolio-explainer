@@ -8,7 +8,7 @@ All clients are fictional and all prices are invented. This is not investment ad
 
 ## Run it
 
-You need the .NET 9 SDK and Node.js 24. No accounts, keys or database.
+You need the .NET 10 SDK and Node.js 24. No accounts, keys or database.
 
 Start the API:
 
