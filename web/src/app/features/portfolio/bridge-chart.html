@@ -1,0 +1,55 @@
+<div class="heading">
+  <h2>What moved it</h2>
+  <p class="small soft">
+    The points add up to the return. One point is 1% of the starting value, here {{ onePoint() }}.
+  </p>
+</div>
+
+<div class="chart" (pointerleave)="highlighted.set(null)">
+  <div class="grid" aria-hidden="true">
+    @for (line of grid(); track line.label) {
+      <span [class.zero]="line.zero" [style.--at]="line.at">
+        <b>{{ line.label }}</b>
+      </span>
+    }
+  </div>
+  <ul>
+    @for (bar of bars(); track bar.id; let i = $index, last = $last) {
+      <li
+        [style.--low]="bar.low"
+        [style.--size]="bar.size"
+        [style.--end]="bar.end"
+        [style.--order]="i"
+      >
+        <button
+          type="button"
+          [class]="bar.direction"
+          [class.total]="last"
+          [class.lit]="bar.id === highlighted()"
+          [class.dim]="active() && bar.id !== highlighted()"
+          [attr.aria-label]="bar.name + ' ' + bar.label + ' points. ' + bar.details"
+          (pointerenter)="highlighted.set(bar.id)"
+          (focus)="highlighted.set(bar.id)"
+          (blur)="highlighted.set(null)"
+        >
+          <span class="track">
+            <span class="body"></span>
+            @if (!last) {
+              <span class="link"></span>
+            }
+            <span class="value">{{ bar.label }}</span>
+          </span>
+          <span class="ticker">{{ bar.ticker }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</div>
+
+<p class="details small" aria-hidden="true">
+  @if (active(); as bar) {
+    <strong>{{ bar.name }}</strong> {{ bar.details }}
+  } @else {
+    <span class="soft">Point at a bar to see its price and exchange rate effect.</span>
+  }
+</p>

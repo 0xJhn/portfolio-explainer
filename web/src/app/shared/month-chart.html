@@ -1,0 +1,54 @@
+<p class="readout" aria-hidden="true">
+  @if (point(); as point) {
+    <span>{{ point.month }}</span>
+    <strong>{{ point.value }}</strong>
+    <strong [class]="point.direction">{{ point.change }}</strong>
+  }
+</p>
+<div class="chart">
+  <div
+    class="plot"
+    role="slider"
+    tabindex="0"
+    aria-valuemin="0"
+    [attr.aria-label]="label()"
+    [attr.aria-valuemax]="months().length - 1"
+    [attr.aria-valuenow]="selectedIndex()"
+    [attr.aria-valuetext]="valueText()"
+    (pointermove)="hover($event)"
+    (pointerleave)="leave()"
+    (click)="pick($event)"
+    (keydown)="onKey($event)"
+  >
+    @if (point(); as point) {
+      <span class="column" [style.left.%]="point.columnLeft" [style.width.%]="point.width"></span>
+    }
+    <svg [attr.viewBox]="'0 0 ' + months().length + ' 100'" preserveAspectRatio="none">
+      <polygon class="area" [attr.points]="area()" />
+      <polyline class="line" [attr.points]="line()" />
+      <path class="zero" [attr.d]="'M0 84h' + months().length" />
+      @for (bar of bars(); track $index) {
+        <rect
+          [attr.class]="bar.direction"
+          [attr.x]="$index + 0.16"
+          [attr.y]="bar.y"
+          width="0.68"
+          [attr.height]="bar.height"
+        />
+      }
+    </svg>
+    @if (point(); as point) {
+      <span class="dot" [style.left.%]="point.left" [style.top.%]="point.top"></span>
+    }
+  </div>
+  <div class="axis" aria-hidden="true">
+    <span>{{ axis().max }}</span>
+    <span>{{ axis().min }}</span>
+    <span>Return</span>
+  </div>
+  <div class="years" aria-hidden="true">
+    @for (year of years(); track year.id) {
+      <span [style.left.%]="year.left">{{ year.year }}</span>
+    }
+  </div>
+</div>

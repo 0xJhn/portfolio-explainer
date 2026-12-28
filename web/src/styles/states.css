@@ -1,0 +1,35 @@
+/* Placeholders hold the space of what is loading, so nothing jumps. */
+.skeleton {
+  border-radius: var(--radius-control);
+  background: linear-gradient(90deg, var(--raised) 30%, var(--line) 50%, var(--raised) 70%) 0 0 /
+    300% 100%;
+  animation: skeleton 1.6s linear infinite;
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.error {
+  color: var(--loss);
+}
+
+.message {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 18rem;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.message p {
+  max-width: 46ch;
+  color: var(--ink-soft);
+}

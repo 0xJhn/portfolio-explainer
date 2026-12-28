@@ -1,0 +1,96 @@
+<form (submit)="save($event)">
+  <div class="body">
+    <div class="fields">
+      <label class="field">
+        Name
+        <input
+          type="text"
+          required
+          maxlength="60"
+          autocomplete="off"
+          [value]="name()"
+          (input)="name.set(text($event))"
+        />
+      </label>
+      <label class="field">
+        Type of investor
+        <select (change)="templateId.set(text($event))">
+          <option value="">Any type</option>
+          @for (template of templates.value(); track template.id) {
+            <option [value]="template.id">{{ template.name }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" [disabled]="busy()" (click)="pickRandom()">
+        <app-icon name="dice" /> Pick random holdings
+      </button>
+    </div>
+
+    @if (instruments.error()) {
+      <p class="error" role="alert">The list of investments could not be loaded.</p>
+    }
+
+    <h3>Holdings</h3>
+    <p class="small soft">
+      The amounts in brackets are what a holding was worth on {{ longDate(month().start) }}, the
+      start of the chosen month. Every month is calculated as if the client always held these
+      amounts.
+    </p>
+
+    <ul class="holdings">
+      @for (row of rows(); track row.key) {
+        <li>
+          <select
+            aria-label="Investment"
+            (change)="change(row.key, { instrumentId: text($event) })"
+          >
+            @for (choice of choices(row); track choice.id) {
+              <option [value]="choice.id" [selected]="choice.id === row.instrumentId">
+                {{ choice.name }}
+              </option>
+            }
+          </select>
+          <input
+            type="number"
+            [attr.aria-label]="
+              row.instrumentId === 'CASH-EUR' ? 'Amount in euros' : 'Number of units'
+            "
+            required
+            min="0.000001"
+            max="1000000000"
+            step="any"
+            [value]="row.startQuantity"
+            (input)="change(row.key, { quantity: number($event) })"
+          />
+          <span class="worth soft">({{ euros(row) }})</span>
+          <button
+            type="button"
+            class="quiet icon"
+            aria-label="Remove holding"
+            title="Remove holding"
+            (click)="removeHolding(row.key)"
+          >
+            <app-icon name="close" />
+          </button>
+        </li>
+      } @empty {
+        <li class="empty soft">{{ busy() ? 'Loading…' : 'No holdings yet. Add at least one.' }}</li>
+      }
+    </ul>
+
+    <div class="sum">
+      <button type="button" [disabled]="!canAdd()" (click)="addHolding()">
+        <app-icon name="plus" /> Add holding
+      </button>
+      <p class="total">Total ({{ totalEuros() }})</p>
+    </div>
+  </div>
+
+  <footer>
+    @if (error()) {
+      <p class="error small" role="alert">{{ error() }}</p>
+    }
+    <button type="button" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" class="primary" [disabled]="busy() || !rows().length">Save</button>
+  </footer>
+</form>

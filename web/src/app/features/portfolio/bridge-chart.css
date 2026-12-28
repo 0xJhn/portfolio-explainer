@@ -1,0 +1,275 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-4);
+}
+
+.chart {
+  position: relative;
+  flex: 1;
+  min-height: 24rem;
+}
+
+/* Bars and grid share this box, so 0 to 100% means the same for both. */
+.grid,
+.track {
+  position: absolute;
+  inset: 2.25rem 0 3.5rem;
+}
+
+.grid {
+  left: 2.5rem;
+}
+
+.grid span {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--at) * 1%);
+  left: 0;
+  border-top: 1px solid var(--line);
+}
+
+.grid .zero {
+  border-color: var(--line-strong);
+}
+
+.grid b {
+  position: absolute;
+  top: -0.6rem;
+  right: 100%;
+  width: 2.5rem;
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+ul {
+  position: absolute;
+  inset: 0 0 0 2.5rem;
+  display: flex;
+}
+
+li {
+  flex: 1;
+  min-width: 0;
+}
+
+button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--line-strong);
+  cursor: default;
+  transition: opacity var(--quick);
+}
+
+button:hover:not(:disabled) {
+  background: none;
+}
+
+button.gain {
+  color: var(--gain-fill);
+}
+
+button.loss {
+  color: var(--loss-fill);
+}
+
+button.total {
+  color: var(--ink);
+}
+
+button.dim {
+  opacity: 0.4;
+}
+
+button:focus-visible {
+  outline-offset: -2px;
+}
+
+.body {
+  position: absolute;
+  right: 18%;
+  bottom: calc(var(--low) * 1%);
+  left: 18%;
+  height: max(2px, calc(var(--size) * 1%));
+  background: currentColor;
+  box-shadow: var(--glow) currentColor;
+  transform-origin: bottom;
+  transition:
+    bottom var(--settle),
+    height var(--settle),
+    transform var(--settle);
+  transition-delay: calc(var(--order) * 28ms);
+}
+
+.loss .body {
+  transform-origin: top;
+}
+
+/* The sum is an outline, because the causes are the news. */
+.total .body {
+  border: 1.5px solid var(--ink-soft);
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--ink-soft) 26%, transparent) 6px 7px
+  );
+  box-shadow: none;
+}
+
+/* The one entrance on the page: the result builds itself up. */
+@starting-style {
+  .body {
+    transform: scaleY(0);
+  }
+}
+
+.link {
+  position: absolute;
+  bottom: calc(var(--end) * 1%);
+  left: 82%;
+  width: 36%;
+  border-top: 1px dashed var(--ink-faint);
+  transition: bottom var(--settle);
+}
+
+.value {
+  position: absolute;
+  right: -10%;
+  bottom: calc(var(--end) * 1%);
+  left: -10%;
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-stretch: 88%;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  transition: bottom var(--settle);
+}
+
+.loss .value {
+  margin-bottom: -1.2rem;
+}
+
+.ticker {
+  position: absolute;
+  right: 0;
+  bottom: 0.75rem;
+  left: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+}
+
+:is(.lit, .total) .ticker {
+  color: var(--ink);
+}
+
+.details {
+  min-height: 1.5rem;
+}
+
+.details strong {
+  margin-right: var(--space-2);
+}
+
+/* Too narrow for columns: the same bridge, lying down. */
+@container (max-width: 34rem) {
+  .chart {
+    flex: none;
+    min-height: 0;
+  }
+
+  ul {
+    position: static;
+    flex-direction: column;
+  }
+
+  li {
+    height: 2.25rem;
+    flex: none;
+  }
+
+  .grid,
+  .track {
+    inset: 0 3rem 0 7.5rem;
+  }
+
+  .grid span {
+    top: 0;
+    bottom: 0;
+    left: calc(var(--at) * 1%);
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .grid b {
+    display: none;
+  }
+
+  .body {
+    top: 20%;
+    bottom: 20%;
+    left: calc(var(--low) * 1%);
+    width: max(2px, calc(var(--size) * 1%));
+    height: auto;
+    transition-property: left, width, transform;
+  }
+
+  .link {
+    top: 80%;
+    bottom: auto;
+    left: calc(var(--end) * 1%);
+    width: 0;
+    height: 40%;
+    border-top: 0;
+    border-left: 1px dashed var(--ink-faint);
+  }
+
+  .value,
+  .loss .value {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: calc(var(--end) * 1%);
+    margin: 0;
+    padding-left: var(--space-2);
+    font-size: var(--text-sm);
+    transform: translateY(-50%);
+  }
+
+  .loss .value {
+    padding: 0 var(--space-2) 0 0;
+    transform: translate(-100%, -50%);
+  }
+
+  .ticker {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    width: 4.75rem;
+    text-align: left;
+    transform: translateY(-50%);
+  }
+
+  .details {
+    min-height: 3rem;
+    margin-top: var(--space-2);
+  }
+}

@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.explanation {
+  max-width: 62ch;
+  margin-top: var(--space-2);
+  line-height: 1.6;
+}
+
+.holding {
+  border-bottom: 1px dotted var(--ink-faint);
+  font-weight: 600;
+  transition: background-color var(--quick);
+}
+
+.holding.lit {
+  background: var(--primary-wash);
+  color: var(--primary);
+}
+
+.source {
+  max-width: 62ch;
+  margin-top: var(--space-3);
+}
+
+.source ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin-bottom: var(--space-1);
+  color: var(--ink);
+}
+
+.source li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.source app-icon {
+  color: var(--primary);
+}
+
+.writing {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.writing .skeleton {
+  height: 0.875rem;
+}
+
+.writing .skeleton:last-child {
+  width: 60%;
+}

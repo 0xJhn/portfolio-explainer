@@ -1,0 +1,36 @@
+<app-dialog heading="Search" kind="palette" (closed)="closed.emit()">
+  <div class="query">
+    <app-icon name="search" />
+    <input
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      placeholder="Find a client, an instrument or an action"
+      aria-label="Search"
+      aria-controls="results"
+      aria-expanded="true"
+      [attr.aria-activedescendant]="results().length ? 'result-' + active() : null"
+      [value]="query()"
+      (input)="query.set(text($event))"
+      (keydown)="onKey($event)"
+    />
+  </div>
+  <ul id="results" role="listbox" aria-label="Results">
+    @for (command of results(); track $index) {
+      <li
+        role="option"
+        [id]="'result-' + $index"
+        [attr.aria-selected]="$index === active()"
+        (mousemove)="active.set($index)"
+        (click)="run(command)"
+      >
+        <app-icon [name]="command.icon" />
+        {{ command.name }}
+        <span>{{ command.kind }}</span>
+      </li>
+    }
+  </ul>
+  @if (!results().length) {
+    <p>Nothing matches “{{ query() }}”. Try a name such as Bakker, or a ticker such as BTC.</p>
+  }
+</app-dialog>

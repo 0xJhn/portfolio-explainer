@@ -1,0 +1,126 @@
+<div class="toolbar">
+  <app-month-picker />
+  <input
+    type="search"
+    placeholder="Filter by name"
+    aria-label="Filter clients by name"
+    [value]="query()"
+    (input)="query.set(text($event))"
+  />
+  <span class="spacer"></span>
+  <button type="button" (click)="dialogs.add()"><app-icon name="plus" /> Add client</button>
+</div>
+
+@if (overview.error()) {
+  <section class="pane message" role="alert">
+    <app-icon name="warning" />
+    <h2>The clients could not be loaded</h2>
+    <p>Your changes are safe. Try again in a moment.</p>
+    <button type="button" class="primary" (click)="overview.reload()">Try again</button>
+  </section>
+} @else if (shown(); as book) {
+  @if (!book.clients.length) {
+    <section class="pane message">
+      <h2>No clients yet</h2>
+      <p>
+        Add one to see how their portfolio moved. It starts with random holdings that you can
+        change.
+      </p>
+      <button type="button" class="primary" (click)="dialogs.add()">Add client</button>
+    </section>
+  } @else {
+    <section class="summary">
+      <div>
+        <h1 class="small soft">All clients in {{ monthName(book.month) }}</h1>
+        <p class="value">{{ money(book.value) }}</p>
+        <p>
+          <strong [class]="direction(book.returnPercent)">
+            {{ signedPercent(book.returnPercent) }}, {{ signedMoney(book.change) }}
+          </strong>
+          <span class="soft">{{ split() }}</span>
+        </p>
+      </div>
+      <app-allocation-bar [shares]="book.allocation" [legend]="true" />
+    </section>
+
+    <section class="pane table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th appSortBy="name" [text]="true" [(sort)]="sort">Client</th>
+            <th appSortBy="value" [(sort)]="sort">Value</th>
+            <th appSortBy="returnPercent" [(sort)]="sort">Return</th>
+            <th appSortBy="change" class="wide" [(sort)]="sort">Change</th>
+            <th appSortBy="mover" class="left medium" [(sort)]="sort">Moved most by</th>
+            <th scope="col" class="left wide">Allocation</th>
+            <th scope="col" class="medium">12 months</th>
+            <th scope="col" class="medium"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.clientId) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/portfolio', row.clientId]">{{ row.name }}</a>
+              </th>
+              <td>{{ money(row.value) }}</td>
+              <td>
+                <span class="track" aria-hidden="true">
+                  <span
+                    [class]="direction(row.returnPercent)"
+                    [style.left.%]="bar(row).left"
+                    [style.width.%]="bar(row).width"
+                  ></span>
+                </span>
+                <span class="return" [class]="direction(row.returnPercent)">{{
+                  signedPercent(row.returnPercent)
+                }}</span>
+              </td>
+              <td class="wide">{{ signedMoney(row.change) }}</td>
+              <td class="left medium">
+                @if (row.mover; as mover) {
+                  {{ mover.name }}
+                  <span class="soft">{{ signedNumber(mover.contributionPoints) }} points</span>
+                } @else {
+                  <span class="soft">Nothing moved</span>
+                }
+              </td>
+              <td class="wide"><app-allocation-bar [shares]="row.allocation" /></td>
+              <td class="medium"><app-sparkline [values]="row.trend" /></td>
+              <td class="actions medium">
+                <button
+                  type="button"
+                  class="quiet icon"
+                  [attr.aria-label]="'Edit ' + row.name"
+                  title="Edit"
+                  (click)="dialogs.edit({ id: row.clientId, name: row.name })"
+                >
+                  <app-icon name="edit" />
+                </button>
+                <button
+                  type="button"
+                  class="quiet icon"
+                  [attr.aria-label]="'Delete ' + row.name"
+                  title="Delete"
+                  (click)="dialogs.delete({ id: row.clientId, name: row.name })"
+                >
+                  <app-icon name="delete" />
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="left soft">No client has “{{ query() }}” in their name.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+} @else {
+  <div role="status">
+    <span class="sr-only">Loading the clients</span>
+    <div class="skeleton" style="height: 7rem; margin: 1.5rem 0"></div>
+    <div class="skeleton" style="height: 32rem"></div>
+  </div>
+}

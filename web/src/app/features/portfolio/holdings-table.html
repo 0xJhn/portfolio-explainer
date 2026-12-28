@@ -1,0 +1,68 @@
+<div class="table-scroll" tabindex="0" role="group" aria-label="All figures, scrolls sideways">
+  <table>
+    <thead>
+      <tr>
+        <th appSortBy="name" [text]="true" [(sort)]="sort">Holding</th>
+        <th appSortBy="assetClass" class="left" [text]="true" [(sort)]="sort">Type</th>
+        <th appSortBy="startValue" [(sort)]="sort">Weight</th>
+        <th appSortBy="startValue" [(sort)]="sort">Start of month</th>
+        <th appSortBy="endValue" [(sort)]="sort">End of month</th>
+        <th appSortBy="priceEffect" [(sort)]="sort">Price effect</th>
+        <th appSortBy="currencyEffect" [(sort)]="sort">Currency effect</th>
+        <th appSortBy="returnPercent" [(sort)]="sort">Return</th>
+        <th appSortBy="contributionPoints" [(sort)]="sort">Contribution</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.instrumentId) {
+        <tr
+          [class.lit]="row.instrumentId === highlighted()"
+          (pointerenter)="highlighted.set(row.instrumentId)"
+          (pointerleave)="highlighted.set(null)"
+        >
+          <th scope="row">
+            <a routerLink="/market" [queryParams]="{ instrument: row.instrumentId }">{{
+              row.name
+            }}</a>
+          </th>
+          <td class="left soft">{{ row.assetClass }}</td>
+          <td class="soft">{{ weight(row) }}</td>
+          <td>{{ money(row.startValue) }}</td>
+          <td>{{ money(row.endValue) }}</td>
+          <td>{{ signedMoney(row.priceEffect) }}</td>
+          <td>{{ signedMoney(row.currencyEffect) }}</td>
+          <td [class]="direction(row.returnPercent)">{{ signedPercent(row.returnPercent) }}</td>
+          <td class="contribution">
+            <span class="track" aria-hidden="true">
+              <span
+                [class]="direction(row.contributionPoints)"
+                [style.left.%]="bar(row).left"
+                [style.width.%]="bar(row).width"
+              ></span>
+            </span>
+            {{ signedNumber(row.contributionPoints) }}
+          </td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td></td>
+        <td class="soft">100%</td>
+        <td>{{ money(report().startValue) }}</td>
+        <td>{{ money(report().endValue) }}</td>
+        <td></td>
+        <td></td>
+        <td [class]="direction(report().returnPercent)">
+          {{ signedPercent(report().returnPercent) }}
+        </td>
+        <td>{{ signedNumber(report().returnPercent) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<p class="note small soft">
+  Start of month: closing prices of {{ longDate(report().startDate) }}. End of month: closing prices
+  of {{ longDate(report().endDate) }}.
+</p>

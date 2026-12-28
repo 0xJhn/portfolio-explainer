@@ -1,0 +1,70 @@
+<a class="skip" href="#content" (click)="$event.preventDefault(); content.focus()">
+  Skip to content
+</a>
+
+<header>
+  <a class="brand" routerLink="/portfolio" aria-label="Portfolio Explainer, home">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path class="whole" d="M0 0h5v20H0z" />
+      <path class="down" d="M7.5 0h5v9h-5z" />
+      <path class="up" d="M15 5h5v4h-5z" />
+    </svg>
+    <span>Portfolio Explainer</span>
+  </a>
+  <app-ticker />
+  <button type="button" class="search" aria-label="Search" (click)="searching.set(true)">
+    <app-icon name="search" />
+    <span>Search</span>
+    <kbd>Ctrl K</kbd>
+  </button>
+  <button
+    type="button"
+    class="icon"
+    [attr.aria-label]="'Use the ' + nextTheme() + ' theme'"
+    [title]="'Use the ' + nextTheme() + ' theme'"
+    (click)="theme.toggle()"
+  >
+    <app-icon [name]="theme.current() === 'dark' ? 'sun' : 'moon'" />
+  </button>
+</header>
+
+<nav aria-label="Main">
+  @for (page of pages; track page.path) {
+    <a
+      [routerLink]="page.path"
+      [queryParams]="page.path === '/market' ? {} : { instrument: null }"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon [name]="page.icon" />
+      {{ page.name }}
+    </a>
+  }
+</nav>
+
+<main #content id="content" tabindex="-1">
+  @if (workspace.failed()) {
+    <section class="message" role="alert">
+      <app-icon name="warning" />
+      <h2>The data could not be loaded</h2>
+      <p>Check that the API is running on this computer, then try again.</p>
+      <button type="button" class="primary" (click)="workspace.reload()">Try again</button>
+    </section>
+  } @else {
+    <router-outlet />
+  }
+</main>
+
+<app-data-notice />
+
+<p class="notice" role="status" [class.shown]="workspace.notice()">
+  @if (workspace.notice(); as notice) {
+    <app-icon name="check" />
+    {{ notice }}
+  }
+</p>
+
+<app-client-dialogs />
+@if (searching()) {
+  <app-command-palette (closed)="searching.set(false)" />
+}

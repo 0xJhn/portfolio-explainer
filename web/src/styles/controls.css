@@ -1,0 +1,131 @@
+button,
+select,
+input {
+  min-height: 2.375rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick);
+}
+
+select,
+input {
+  width: 100%;
+}
+
+:is(select, input):hover {
+  border-color: var(--primary);
+}
+
+input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-wash);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+button.primary {
+  border-color: var(--primary-fill);
+  background: var(--primary-fill);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary-fill) 86%, var(--ink));
+}
+
+button.quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+}
+
+button.quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--primary-wash);
+  color: var(--ink);
+}
+
+button.icon {
+  width: 2.375rem;
+  padding: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.field > :is(input, select) {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+/* A choice between a few options that all stay visible. */
+.choices {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+}
+
+.choices button {
+  min-height: 2rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.choices button + button {
+  border-left: 1px solid var(--line);
+}
+
+.choices button[aria-pressed='true'] {
+  background: var(--primary-wash);
+  color: var(--primary);
+}
+
+.choices button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Fingers need more room than a mouse. */
+@media (pointer: coarse) {
+  button,
+  select,
+  input {
+    min-height: 2.75rem;
+  }
+
+  button.icon {
+    width: 2.75rem;
+  }
+}

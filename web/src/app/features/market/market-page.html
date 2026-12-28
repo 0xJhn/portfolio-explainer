@@ -1,0 +1,138 @@
+<div class="toolbar">
+  <app-month-picker />
+  <div class="choices" role="group" aria-label="Type of investment">
+    @for (option of classes; track option) {
+      <button
+        type="button"
+        [attr.aria-pressed]="option === assetClass()"
+        (click)="assetClass.set(option)"
+      >
+        {{ option }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (selected(); as instrument) {
+  <section class="focus">
+    <div class="quote">
+      <h1>
+        <span class="ticker">{{ instrument.id }}</span>
+        @if (instrument.name !== instrument.id) {
+          {{ instrument.name }}
+        }
+      </h1>
+      <p class="price">{{ price(instrument.prices[workspace.monthIndex()]) }}</p>
+      <p class="small soft">
+        Close of {{ monthName(workspace.monthId()!) }}.
+        {{ instrument.invented ? 'Invented prices.' : 'Real prices.' }}
+      </p>
+      <dl>
+        <div>
+          <dt>Month</dt>
+          <dd [class]="direction(instrument.monthReturns[workspace.monthIndex()])">
+            {{ signedPercent(instrument.monthReturns[workspace.monthIndex()]) }}
+          </dd>
+        </div>
+        <div>
+          <dt>Year</dt>
+          @let year = instrument.yearReturns[workspace.monthIndex()];
+          <dd [class]="direction(year ?? 0)">
+            {{ year === null ? 'No data' : signedPercent(year) }}
+          </dd>
+        </div>
+      </dl>
+    </div>
+    @if (chart(); as chart) {
+      <div class="chart">
+        <div class="choices" role="group" aria-label="Period">
+          @for (range of ranges; track range) {
+            <button
+              type="button"
+              [attr.aria-pressed]="range === years()"
+              (click)="years.set(range)"
+            >
+              {{ range }}Y
+            </button>
+          }
+        </div>
+        <app-month-chart
+          label="Month"
+          [months]="chart.months"
+          [values]="chart.values"
+          [returns]="chart.returns"
+          [format]="price"
+          [selected]="workspace.monthId()"
+          (picked)="workspace.selectMonth($event)"
+        />
+      </div>
+    }
+  </section>
+
+  <section class="pane">
+    <div class="heading">
+      <h2>Five years of hot and cold</h2>
+      <p class="small soft" aria-hidden="true">
+        {{ readout() ?? 'Each cell is one month. Point at one to read it, click to go there.' }}
+      </p>
+      <p class="scale small soft">−{{ hottest }}% <span></span> +{{ hottest }}%</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th appSortBy="name" [text]="true" [(sort)]="sort">Instrument</th>
+            <th scope="col" class="left strip">
+              {{ monthName(workspace.months()[0].id) }} to
+              {{ monthName(workspace.months().at(-1)!.id) }}
+            </th>
+            <th appSortBy="price" [(sort)]="sort">Close</th>
+            <th appSortBy="month" [(sort)]="sort">Month</th>
+            <th appSortBy="year" class="wide" [(sort)]="sort">Year</th>
+            <th scope="col" class="left wide">Prices</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr [class.lit]="row.id === instrument.id">
+              <th scope="row">
+                <button
+                  type="button"
+                  class="pick"
+                  [attr.aria-pressed]="row.id === instrument.id"
+                  (click)="select(row.id)"
+                >
+                  <span class="ticker">{{ row.id }}</span>
+                  <span class="name soft">{{ row.name === row.id ? '' : row.name }}</span>
+                </button>
+              </th>
+              <td class="strip">
+                <app-heat-strip
+                  [returns]="row.monthReturns"
+                  [selected]="workspace.monthIndex()"
+                  (picked)="workspace.selectMonth(workspace.months()[$event].id)"
+                  (hovered)="hover(row, $event)"
+                />
+              </td>
+              <td>{{ price(row.prices[workspace.monthIndex()]) }}</td>
+              <td [class]="direction(row.monthReturns[workspace.monthIndex()])">
+                {{ signedPercent(row.monthReturns[workspace.monthIndex()]) }}
+              </td>
+              @let yearReturn = row.yearReturns[workspace.monthIndex()];
+              <td class="wide" [class]="direction(yearReturn ?? 0)">
+                {{ yearReturn === null ? '' : signedPercent(yearReturn) }}
+              </td>
+              <td class="left wide soft">{{ row.invented ? 'Invented' : 'Real' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else {
+  <div role="status">
+    <span class="sr-only">Loading the market</span>
+    <div class="skeleton" style="height: 16rem; margin: 1.5rem 0"></div>
+    <div class="skeleton" style="height: 32rem"></div>
+  </div>
+}

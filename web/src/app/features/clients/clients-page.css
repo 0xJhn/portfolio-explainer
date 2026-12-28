@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.toolbar input {
+  width: 14rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(16rem, 32rem);
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-6);
+  padding: var(--space-5) 0;
+}
+
+.value {
+  font-size: clamp(2.5rem, 1.8rem + 2.4vw, 4rem);
+  font-stretch: 120%;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.summary strong {
+  margin-right: var(--space-3);
+}
+
+.summary app-allocation-bar {
+  margin-bottom: var(--space-1);
+}
+
+tbody a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole row leads to the client, the buttons stay on top of it. */
+tbody tr {
+  position: relative;
+}
+
+tbody a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+tbody tr:hover a {
+  color: var(--primary);
+}
+
+.actions button {
+  position: relative;
+  z-index: 1;
+  min-height: 2rem;
+  width: 2rem;
+}
+
+.return {
+  display: inline-block;
+  min-width: 3.75rem;
+  font-weight: 600;
+}
+
+.track {
+  position: relative;
+  display: inline-block;
+  width: 9rem;
+  height: 0.75rem;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat;
+  vertical-align: -0.125rem;
+}
+
+.track span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition:
+    left var(--settle),
+    width var(--settle);
+}
+
+.track .gain {
+  background: var(--gain-fill);
+}
+
+.track .loss {
+  background: var(--loss-fill);
+}
+
+@container (max-width: 72rem) {
+  .wide {
+    display: none;
+  }
+}
+
+@container (max-width: 52rem) {
+  .medium,
+  .track {
+    display: none;
+  }
+
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 30rem) {
+  .toolbar input {
+    flex: 1;
+  }
+}

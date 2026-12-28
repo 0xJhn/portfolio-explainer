@@ -1,0 +1,87 @@
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+th,
+td {
+  padding: 0 var(--space-3);
+  height: 2.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+:is(th, td):first-child {
+  padding-left: var(--space-4);
+  text-align: left;
+}
+
+:is(th, td):last-child {
+  padding-right: var(--space-4);
+}
+
+:is(th, td).left {
+  text-align: left;
+}
+
+thead th {
+  height: 2.25rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-stretch: 88%;
+  font-weight: 500;
+}
+
+thead button {
+  min-height: 1.75rem;
+  margin: 0 calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+}
+
+thead [aria-sort='ascending'] button,
+thead [aria-sort='descending'] button {
+  color: var(--primary);
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--quick);
+}
+
+tbody tr:last-child {
+  border-bottom: 0;
+}
+
+tbody tr:is(:hover, .lit) {
+  background: var(--primary-wash);
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+/* Ticker first, because that is what traders scan for. */
+.instrument {
+  display: inline-grid;
+  grid-template-columns: 5.25rem auto;
+  align-items: baseline;
+}
+
+.ticker {
+  font-stretch: 82%;
+  font-weight: 700;
+}
+
+.instrument .name {
+  color: var(--ink-soft);
+  font-weight: 400;
+}

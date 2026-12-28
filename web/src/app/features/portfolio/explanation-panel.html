@@ -1,0 +1,57 @@
+<h2>Why</h2>
+@if (failed()) {
+  <p>The explanation could not be loaded. The figures on this page are still correct.</p>
+} @else if (explanation(); as explanation) {
+  <p class="explanation">
+    @for (part of parts(); track $index) {
+      <span
+        [class.holding]="part.id"
+        [class.lit]="part.id && part.id === highlighted()"
+        (pointerenter)="highlighted.set(part.id ?? null)"
+        (pointerleave)="highlighted.set(null)"
+        >{{ part.text }}</span
+      >
+    }
+  </p>
+  <div class="source small soft">
+    @switch (explanation.fallback) {
+      @case ('UnknownFigures') {
+        <p>
+          Written from a fixed template. The AI text was rejected because it contained figures that
+          were not calculated.
+        </p>
+      }
+      @case ('WrongDirection') {
+        <p>
+          Written from a fixed template. The AI text was rejected because it said that something
+          rose when it fell, or the other way round.
+        </p>
+      }
+      @case ('Unavailable') {
+        <p>Written from a fixed template, because the AI model did not respond.</p>
+      }
+      @default {
+        @if (explanation.source === 'template') {
+          <p>Written from a fixed template. No AI model is connected.</p>
+        } @else {
+          <ul>
+            <li><app-icon name="check" /> Figures checked</li>
+            <li><app-icon name="check" /> Up and down checked</li>
+          </ul>
+          <p>
+            Written by AI ({{ explanation.source }}). The rest of the text is not checked, so read
+            it before you send it to a client.
+          </p>
+        }
+      }
+    }
+  </div>
+} @else {
+  <div class="writing" role="status">
+    <span class="sr-only">Writing the explanation</span>
+    <span class="skeleton"></span>
+    <span class="skeleton"></span>
+    <span class="skeleton"></span>
+    <span class="skeleton"></span>
+  </div>
+}

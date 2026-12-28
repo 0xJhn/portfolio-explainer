@@ -1,0 +1,120 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.client {
+  width: 15rem;
+  font-weight: 600;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* No box: the verdict and its bridge are the page, everything below supports them. */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-5) 0 var(--space-6);
+}
+
+/* At night the desk picks up the colour of the result, faintly. */
+.hero[data-direction='gain'] {
+  --wash: var(--gain-fill);
+}
+
+.hero[data-direction='loss'] {
+  --wash: var(--loss-fill);
+}
+
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(var(--gutter) * -1);
+  background: radial-gradient(
+    60% 75% at 68% 45%,
+    color-mix(in srgb, var(--wash, transparent) var(--ambience), transparent),
+    transparent
+  );
+  content: '';
+  pointer-events: none;
+}
+
+.figure {
+  margin: var(--space-1) 0 var(--space-3) -0.04em;
+  font-size: clamp(3.5rem, 2.2rem + 4.2vw, 6rem);
+  font-stretch: 125%;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.headline {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-3) 0;
+  border: solid var(--line-strong);
+  border-width: 1px 0;
+}
+
+dt {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+dd {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.timeline {
+  position: relative;
+  padding: var(--space-4);
+}
+
+.timeline h2 {
+  margin-bottom: var(--space-1);
+}
+
+.holdings {
+  margin-top: var(--space-4);
+}
+
+.holdings h2 {
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+@media (max-width: 64rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding-bottom: var(--space-5);
+  }
+}
+
+@media (max-width: 40rem) {
+  .client {
+    width: 100%;
+  }
+
+  .spacer {
+    display: none;
+  }
+
+  .toolbar > button {
+    flex: 1;
+  }
+}

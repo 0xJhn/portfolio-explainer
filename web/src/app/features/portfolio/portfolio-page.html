@@ -1,0 +1,108 @@
+<div class="toolbar">
+  <select class="client" aria-label="Client" (change)="selectClient($event)">
+    @if (!client()) {
+      <option selected disabled value="">Choose a client</option>
+    }
+    @for (option of clients(); track option.id) {
+      <option [value]="option.id" [selected]="option.id === selectedId()">{{ option.name }}</option>
+    }
+  </select>
+  <app-month-picker />
+  <span class="spacer"></span>
+  @if (client(); as client) {
+    <button type="button" class="quiet" (click)="dialogs.edit(client)">
+      <app-icon name="edit" /> Edit
+    </button>
+    <button type="button" class="quiet" (click)="dialogs.delete(client)">
+      <app-icon name="delete" /> Delete
+    </button>
+  }
+  <button type="button" (click)="dialogs.add()"><app-icon name="plus" /> Add client</button>
+</div>
+
+@if (report.error()) {
+  <section class="pane message" role="alert">
+    <app-icon name="warning" />
+    @if (client()) {
+      <h2>This report could not be loaded</h2>
+      <p>The rest of the app may still work. Try again, or choose another month.</p>
+      <button type="button" class="primary" (click)="retry()">Try again</button>
+    } @else {
+      <h2>This client does not exist</h2>
+      <p>It may have been deleted. Choose another client above.</p>
+    }
+  </section>
+} @else if (workspace.clients.hasValue() && !clients().length) {
+  <section class="pane message">
+    <h2>No clients yet</h2>
+    <p>
+      Add one to see what moved their portfolio. It starts with random holdings that you can change.
+    </p>
+    <button type="button" class="primary" (click)="dialogs.add()">Add client</button>
+  </section>
+} @else if (shown(); as report) {
+  <section
+    class="hero"
+    [attr.data-direction]="direction(report.returnPercent)"
+    [attr.aria-busy]="loading()"
+  >
+    <div class="verdict">
+      <h1 class="small soft">
+        {{ report.clientName }} in {{ monthName(report.endDate.slice(0, 7)) }}
+      </h1>
+      <p class="figure" [class]="direction(report.returnPercent)">
+        {{ signedPercent(report.returnPercent) }}
+      </p>
+      <p class="headline">{{ headline() }}</p>
+      <dl>
+        <div>
+          <dt>Start of month</dt>
+          <dd>{{ money(report.startValue) }}</dd>
+        </div>
+        <div>
+          <dt>End of month</dt>
+          <dd>{{ money(report.endValue) }}</dd>
+        </div>
+        <div>
+          <dt>Change</dt>
+          <dd>{{ signedMoney(report.change) }}</dd>
+        </div>
+      </dl>
+      <app-explanation-panel
+        [explanation]="explanation.hasValue() ? explanation.value() : undefined"
+        [failed]="!!explanation.error()"
+        [holdings]="report.contributions"
+        [(highlighted)]="highlighted"
+      />
+    </div>
+    <app-bridge-chart [report]="report" [(highlighted)]="highlighted" />
+  </section>
+
+  @if (timeline(); as timeline) {
+    <section class="pane timeline">
+      <h2>Five years, with today's holdings</h2>
+      <app-month-chart
+        label="Month"
+        [months]="timeline.months"
+        [values]="timeline.values"
+        [returns]="timeline.returns"
+        [selected]="workspace.monthId()"
+        (picked)="workspace.selectMonth($event)"
+      />
+    </section>
+  }
+
+  <section class="pane holdings">
+    <h2>All figures</h2>
+    <app-holdings-table [report]="report" [(highlighted)]="highlighted" />
+  </section>
+} @else {
+  <div class="hero" role="status">
+    <span class="sr-only">Loading the portfolio</span>
+    <div class="verdict">
+      <div class="skeleton" style="height: 5rem; width: 80%"></div>
+      <div class="skeleton" style="height: 12rem; margin-top: 2rem"></div>
+    </div>
+    <div class="skeleton" style="height: 28rem"></div>
+  </div>
+}

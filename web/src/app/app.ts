@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { PortfolioPage } from './portfolio/portfolio-page';
+import { Shell } from './layout/shell';
 
 @Component({
-  imports: [PortfolioPage],
+  imports: [Shell],
   selector: 'app-root',
-  template: '<app-portfolio-page />',
+  template: '<app-shell />',
 })
 export class App {}

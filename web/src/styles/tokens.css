@@ -1,0 +1,122 @@
+/*
+ * One rule per colour:
+ *   primary   orchid     what you can use or have selected
+ *   gain      aqua       value went up (cold)
+ *   loss      ember      value went down (hot)
+ *   mark      champagne  the month you are looking at
+ *   class-*   periwinkle, brass, orchid, slate: types of investment, always next to their name
+ * "-fill" is for shapes, the plain name is for text and has at least 4.5:1 contrast.
+ */
+:root {
+  --font: 'Saira Variable', 'Segoe UI', sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+
+  --radius-control: 3px;
+  --radius-pane: 6px;
+
+  --quick: 140ms ease-out;
+  --settle: 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Night desk: light comes out of the data, so shapes glow and surfaces stay quiet. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ground: #07141a;
+  --pane: #0c1f27;
+  --raised: #143039;
+  --well: #091920;
+  --line: #1a3641;
+  --line-strong: #34606f;
+
+  --frame: #040e13;
+  --frame-line: #12282f;
+  --frame-ink: #e8f2f2;
+  --frame-ink-soft: #8dabb3;
+  --frame-primary: #d9a1ff;
+  --frame-gain: #4fe0e2;
+  --frame-loss: #ff8157;
+
+  --ink: #e8f2f2;
+  --ink-soft: #a3bcc2;
+  --ink-faint: #7f9ca4;
+
+  --primary: #d9a1ff;
+  --primary-fill: #cf8cff;
+  --on-primary: #21062f;
+  --primary-wash: rgb(217 161 255 / 12%);
+
+  --gain: #4fe0e2;
+  --gain-fill: #22b0ba;
+  --loss: #ff8157;
+  --loss-fill: #ea6539;
+  --mark: #f4dfa6;
+
+  --class-stock: #5b86f5;
+  --class-bond: #b98a2c;
+  --class-crypto: #c05fe6;
+  --class-cash: #6c8a93;
+
+  --glow: 0 0 18px -2px;
+  --ambience: 13%;
+  --float: 0 18px 50px rgb(0 0 0 / 55%);
+  --veil: rgb(2 9 12 / 68%);
+}
+
+/* Day desk: a dark cockpit frame around bright paper. Ink does the work, so nothing glows. */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --ground: #dfe9eb;
+  --pane: #f9fcfc;
+  --raised: #e9f1f2;
+  --well: #ffffff;
+  --line: #cbdadd;
+  --line-strong: #7f9aa2;
+
+  --frame: #0b2c37;
+  --frame-line: #1d4350;
+  --frame-ink: #f0f7f7;
+  --frame-ink-soft: #a9c4cb;
+  --frame-primary: #e2b8ff;
+  --frame-gain: #63e3e5;
+  --frame-loss: #ff9c79;
+
+  --ink: #0a2730;
+  --ink-soft: #3f5b64;
+  --ink-faint: #4d6871;
+
+  --primary: #7d22b3;
+  --primary-fill: #7d22b3;
+  --on-primary: #ffffff;
+  --primary-wash: rgb(125 34 179 / 9%);
+
+  --gain: #006d79;
+  --gain-fill: #008c9c;
+  --loss: #b23706;
+  --loss-fill: #cf4a12;
+  --mark: #0a2730;
+
+  --class-stock: #3a66d6;
+  --class-bond: #a27512;
+  --class-crypto: #8b2fc0;
+  --class-cash: #75909a;
+
+  --glow: 0 0 0 0;
+  --ambience: 0%;
+  --float: 0 18px 44px rgb(10 39 48 / 24%);
+  --veil: rgb(10 39 48 / 42%);
+}
